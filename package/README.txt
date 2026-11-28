@@ -24,7 +24,7 @@ WHAT IT DOES
 - Ctrl+Alt+Up / Down: volume of just the game or app you're in.
 - Right-click an app > Play on: send one app somewhere other than its channel.
 - Mic > Test mic: records 5 seconds and plays it back so you hear what others hear.
-- Mini mixer (button at the top, or the tray menu): small always-on-top panel with every channel.
+- Mini mixer (the ... More menu at the top, or the tray menu): small always-on-top panel with every channel.
 - EQ (button at the top): 10-band EQ for each headset, speaker and mic, with presets (Bass boost,
   Footsteps, Voice clarity, Movie, Music; mic: Clear voice, Warm...). Needs the free Equalizer APO.
 - Headset first (Settings): headset on = sound goes to it, headset off = your speakers.
@@ -65,6 +65,7 @@ WHAT IT DOES
 - Quick presets (3.28): Hallow Hub's menu ticks the preset you're using; Hub, Remote or a script can switch presets
 - Why the volume changed (3.29): a Why? button by the status line lists what Mixer turned down by itself and which setting did it (Chat ducking, Smart Volume, background apps, game levels, quiet hours, Spotify ads).
   (HallowMixer.exe --cmd "preset next", or a name / number / prev).
+- A cleaner, calmer look matching Hallow Hub (3.30): EQ, Games, Apps and Stream are text tabs at the top, Mini mixer is in the ... (More) menu, no outlines on the channels and app rows, slim scroll bars.
 - Now playing: the song or video that's playing appears as a small card in its channel (Spotify in Music, and in Mini) with play/pause and skip.
 - Share: Hallow Toolkit's "Export my setup" includes your mixer presets, app choices and EQ; "Import a setup" brings a friend's in.
 - Phone: Hallow Toolkit's phone dashboard shows Mixer controls while Hallow Mixer runs (turn it off in Settings if you like).

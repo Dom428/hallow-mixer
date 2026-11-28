@@ -109,6 +109,7 @@ namespace HallowMixer
             { "Line",       new[] { "#3A3248", "#DAD3E6" } },
             { "Text",       new[] { "#ECE8F4", "#1E1A26" } },
             { "Muted",      new[] { "#8F88A0", "#6B6478" } },
+            { "Soft",       new[] { "#CFC8DC", "#3D3649" } },   // v3.30 ghost buttons' text (Hallow Hub 2.28): between Text and Muted
             { "Lilac",      new[] { "#A98BE0", "#7A5CC0" } },
             { "Green",      new[] { "#6CCB7A", "#1E8E4F" } },
             { "Amber",      new[] { "#E8C547", "#A66A00" } },

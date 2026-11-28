@@ -13,6 +13,7 @@ namespace HallowMixer
     {
         // Newest first. One or two short lines per version.
         public static readonly Tuple<string, string[]>[] Notes = {
+            Tuple.Create("3.30", new[] { "A cleaner, calmer look matching Hallow Hub: EQ, Games, Apps and Stream are text tabs at the top, Mini mixer moved into the ... (More) menu, and the channels, app rows and buttons lose their outlines", "Slim scroll bars everywhere, quieter buttons, and the accent kept for the one thing to click" }),
             Tuple.Create("3.28", new[] { "Quick presets: Hallow Hub's menu ticks the preset you're using, and Hub, Remote or a Stream Deck can switch presets by name, number, next or previous", "The game's mic preset that's on right now is shared with the other Hallow apps" }),
             Tuple.Create("3.27", new[] { "Spotify ads are muted - on by default (Settings > Mute Spotify ads, or lower them to a level you pick). Spotify's card says \"Ad muted\" while one plays", "Only Spotify's own volume changes: nothing else, and Spotify itself isn't touched" }),
             Tuple.Create("3.26", new[] { "Light mode readability fixes: green and amber status text, accent-coloured text and filled accent buttons (e.g. violet) are easier to read", "Windows that are already open switch look and accent right away" }),
@@ -81,7 +82,7 @@ namespace HallowMixer
                 }
             }
             var foot = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
-            var all = new Button { Content = "All release notes", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0) };
+            var all = new Button { Content = "All release notes", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 8, 0) };
             all.Click += (s, e) => { try { Process.Start(new ProcessStartInfo("https://github.com/Dom428/hallow-mixer/releases") { UseShellExecute = true }); } catch { } };
             var ok = new Button { Content = "Got it", Style = (Style)FindResource("Accent"), MinWidth = 90 };
             ok.Click += (s, e) => Close();

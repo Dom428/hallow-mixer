@@ -228,7 +228,7 @@ namespace HallowMixer
             var ab = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
             connectBtn = new Button { Content = "Connect to Equalizer APO", Style = (Style)FindResource("Accent"), Margin = new Thickness(0, 0, 8, 0) };
             connectBtn.Click += (o, e) => { if (Eq.Connect()) { Eq.Write(s.Eq); Status("Connected - your EQ now works."); } else Status("Not connected (the admin prompt was cancelled, or Equalizer APO isn't installed)."); RefreshApo(); };
-            configBtn = new Button { Content = "Pick devices (Equalizer APO)", Style = (Style)FindResource("Btn"), ToolTip = "Opens Equalizer APO's Configurator - tick the devices EQ should work on, then restart the PC." };
+            configBtn = new Button { Content = "Pick devices (Equalizer APO)", Style = (Style)FindResource("Ghost"), ToolTip = "Opens Equalizer APO's Configurator - tick the devices EQ should work on, then restart the PC." };
             configBtn.Click += (o, e) => { var c = Eq.Configurator; if (c != null) try { Process.Start(new ProcessStartInfo(c) { UseShellExecute = true, Verb = "runas" }); } catch { } };
             ab.Children.Add(connectBtn); ab.Children.Add(configBtn);
             sp.Children.Add(ab);
@@ -360,7 +360,7 @@ namespace HallowMixer
             bool pm = st.Param && st.PBands != null;
             shell.Visibility = pm ? Visibility.Collapsed : Visibility.Visible;
             peq.Visibility = pm ? Visibility.Visible : Visibility.Collapsed;
-            modeG.Style = (Style)FindResource(pm ? "Btn" : "Accent"); modeP.Style = (Style)FindResource(pm ? "Accent" : "Btn");
+            modeG.Style = (Style)FindResource(pm ? "Pick" : "PickOn"); modeP.Style = (Style)FindResource(pm ? "PickOn" : "Pick");
             loading = false;
             presetRow.Children.Clear();
             if (pm)
@@ -369,7 +369,7 @@ namespace HallowMixer
                 foreach (var kv in st.Capture ? PEq.MicPresets : PEq.OutPresets)
                 {
                     var name = kv.Key; var pb = kv.Value;
-                    var b = new Button { Content = name, Style = (Style)FindResource(st.Preset == name ? "Accent" : "Btn"), Margin = new Thickness(0, 0, 6, 6) };
+                    var b = new Button { Content = name, Style = (Style)FindResource(st.Preset == name ? "PickOn" : "Pick"), Margin = new Thickness(0, 0, 6, 6) };
                     b.Click += (o, e) =>
                     {
                         var cur = Cur(); cur.PBands = PEq.Copy(pb); cur.Preset = name; cur.On = true; Changed(); LoadDevice();
@@ -377,7 +377,7 @@ namespace HallowMixer
                     };
                     presetRow.Children.Add(b);
                 }
-                var flat = new Button { Content = "Reset", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 6, 6), ToolTip = "Back to 5 empty bands" };
+                var flat = new Button { Content = "Reset", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 6, 6), ToolTip = "Back to 5 empty bands" };
                 flat.Click += (o, e) => { var cur = Cur(); cur.PBands = PEq.FromGraphic(null); cur.Preset = "Flat"; Changed(); LoadDevice(); };
                 presetRow.Children.Add(flat);
                 Status(st.Capture ? "Mic EQ changes what Discord and games hear from you." : "Game presets lift footsteps and reloads and trim boomy lows.");
@@ -387,7 +387,7 @@ namespace HallowMixer
             foreach (var kv in presets)
             {
                 var name = kv.Key; var gains = kv.Value;
-                var b = new Button { Content = name, Style = (Style)FindResource(st.Preset == name ? "Accent" : "Btn"), Margin = new Thickness(0, 0, 6, 6) };
+                var b = new Button { Content = name, Style = (Style)FindResource(st.Preset == name ? "PickOn" : "Pick"), Margin = new Thickness(0, 0, 6, 6) };
                 b.Click += (o, e) =>
                 {
                     var cur = Cur(); cur.Gains = (int[])gains.Clone(); cur.Preset = name;
@@ -408,7 +408,7 @@ namespace HallowMixer
         string CurId() { var d = device.SelectedItem as AudioDevice; return d == null ? null : d.Id; }
         Button MyBtn(string text, string tip, Action click)
         {
-            var b = new Button { Content = text, Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 6, 6), ToolTip = tip };
+            var b = new Button { Content = text, Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 2, 6), ToolTip = tip };   // v3.30 ghost (your own presets are chips, below)
             System.Windows.Automation.AutomationProperties.SetName(b, text);
             b.Click += (o, e) => click(); myRow.Children.Add(b); return b;
         }
@@ -425,7 +425,7 @@ namespace HallowMixer
                     EqFiles.ApplyTo(preset, cur); Changed(); LoadDevice();
                     Status(preset.Name + " on " + cur.Name + (Eq.Connected ? "." : " - connect Equalizer APO above for it to take effect."));
                 });
-                if (st.Preset == p.Name) b.Style = (Style)FindResource("Accent");
+                b.Style = (Style)FindResource(st.Preset == p.Name ? "PickOn" : "Pick"); b.Margin = new Thickness(0, 0, 6, 6);
                 var cm = new ContextMenu();
                 var ex = new MenuItem { Header = "Export..." }; ex.Click += (o, e) => Export(preset); cm.Items.Add(ex);
                 var del = new MenuItem { Header = "Delete" }; del.Click += (o, e) => { s.MyEq.Remove(preset); s.Save(); FillMine(Cur()); Status("Deleted your preset " + preset.Name + "."); }; cm.Items.Add(del);
@@ -467,7 +467,7 @@ namespace HallowMixer
                 Changed(); LoadDevice();
                 Status(abOnA.Contains(i) ? "A: how it was before. Click A/B again for your changes." : "B: your changes.");
             });
-            if (onA) ab.Style = (Style)FindResource("Accent");
+            if (onA) ab.Style = (Style)FindResource("PickOn");
         }
         void UseImported(string text, string name)
         {
@@ -521,7 +521,7 @@ namespace HallowMixer
             foreach (var n in MicChain.PresetNames)
             {
                 var name = n;
-                var b = new Button { Content = name, Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 6, 6), Tag = name,
+                var b = new Button { Content = name, Style = (Style)FindResource("Pick"), Margin = new Thickness(0, 0, 6, 6), Tag = name,
                     ToolTip = name == "Off" ? "No gate, compressor or limiter" : name == "Light" ? "Gentle gate and compressor - a steadier voice" : name == "Streamer" ? "Stronger compressor and limiter - even and loud, never clipping" : "Stronger gate - keyboards, fans and the room stay out between words" };
                 b.Click += (o, e) =>
                 {
@@ -573,7 +573,7 @@ namespace HallowMixer
             chainOn.IsChecked = c.On; gateOn.IsChecked = c.GateOn; compOn.IsChecked = c.CompOn; limOn.IsChecked = c.LimOn;
             gateThr.Value = c.GateThr; gateRange.Value = c.GateRange; compThr.Value = c.CompThr; compRatio.Value = c.CompRatio; compMakeup.Value = c.CompMakeup; limCeil.Value = c.LimCeil;
             foreach (var sl in new[] { gateThr, gateRange, compThr, compRatio, compMakeup, limCeil }) ((Action)sl.Tag)();
-            foreach (Button b in chainPresets.Children) b.Style = (Style)FindResource((string)b.Tag == (c.On ? c.Preset : "Off") ? "Accent" : "Btn");
+            foreach (Button b in chainPresets.Children) b.Style = (Style)FindResource((string)b.Tag == (c.On ? c.Preset : "Off") ? "PickOn" : "Pick");
             bool en = c.On; gateOn.IsEnabled = compOn.IsEnabled = limOn.IsEnabled = en;
             gateThr.IsEnabled = gateRange.IsEnabled = en && c.GateOn; compThr.IsEnabled = compRatio.IsEnabled = compMakeup.IsEnabled = en && c.CompOn; limCeil.IsEnabled = en && c.LimOn;
             chainLoading = false;

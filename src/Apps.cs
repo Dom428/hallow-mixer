@@ -101,7 +101,7 @@ namespace HallowMixer
             System.Windows.Automation.AutomationProperties.SetName(card, name);
             var sp = new StackPanel();
             var top = new DockPanel();
-            var forget = new Button { Content = "Forget", Style = (Style)FindResource("Btn"), ToolTip = "Forget everything saved for " + name + " - it goes back to automatic" };
+            var forget = new Button { Content = "Forget", Style = (Style)FindResource("Ghost"), ToolTip = "Forget everything saved for " + name + " - it goes back to automatic" };
             System.Windows.Automation.AutomationProperties.SetName(forget, "Forget " + name);
             forget.Click += (s, e) =>
             {

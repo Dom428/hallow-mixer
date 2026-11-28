@@ -220,8 +220,8 @@ namespace HallowMixer
                 var b = new System.Windows.Controls.Button { Content = text, Style = (Style)FindResource(style), Margin = new Thickness(8, 0, 0, 0) };
                 b.Click += (s, e) => click(); row.Children.Add(b); return b;
             };
-            btn("Show details", "Btn", () => Crash.Open(file));
-            btn("Open folder", "Btn", () => Crash.OpenFolder(file));
+            btn("Show details", "Ghost", () => Crash.Open(file));
+            btn("Open folder", "Ghost", () => Crash.OpenFolder(file));
             btn("OK", "Accent", Close).IsDefault = true;
             sp.Children.Add(row);
             Content = sp;

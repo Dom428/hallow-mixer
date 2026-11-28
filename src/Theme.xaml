@@ -11,6 +11,7 @@
     <SolidColorBrush x:Key="Line" Color="#3A3248"/>
     <SolidColorBrush x:Key="Text" Color="#ECE8F4"/>
     <SolidColorBrush x:Key="Muted" Color="#8F88A0"/>
+    <SolidColorBrush x:Key="Soft" Color="#CFC8DC"/>
 <!-- v3.17: AccentBrush / AccentHiBrush / AccentTextBrush are put in by the app (the Hallow accent, live) -->
 
     <Style x:Key="Knob" TargetType="Thumb">
@@ -125,7 +126,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ScrollBar">
-                    <Border Background="{DynamicResource ScrollBack}" CornerRadius="3">
+                    <Border Background="Transparent" CornerRadius="3">
                         <Track x:Name="PART_Track" IsDirectionReversed="True">
                             <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Bar}" Command="ScrollBar.PageUpCommand" Background="Transparent"/></Track.DecreaseRepeatButton>
                             <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Bar}" Command="ScrollBar.PageDownCommand" Background="Transparent"/></Track.IncreaseRepeatButton>
@@ -136,21 +137,41 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <!-- v3.25 every other vertical scrollbar (settings, windows, pop-ups) gets the same thin look in both modes -->
-    <Style TargetType="ScrollBar" BasedOn="{StaticResource ThinScroll}">
+    <!-- v3.30 every other scrollbar (settings, windows, pop-ups): Hallow Hub's slim look - a rounded thumb, no arrows or track -->
+    <Style x:Key="SbPage" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+        <Setter Property="Width" Value="10"/>
+        <Setter Property="MinWidth" Value="10"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Grid Background="Transparent">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageUpCommand"/></Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageDownCommand"/></Track.IncreaseRepeatButton>
+                            <Track.Thumb><Thumb Style="{StaticResource ThinThumb}" Margin="2,2,2,2" MinHeight="18"/></Track.Thumb>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Style.Triggers>
             <Trigger Property="Orientation" Value="Horizontal">
-                <Setter Property="Width" Value="Auto"/><Setter Property="MinWidth" Value="0"/><Setter Property="Height" Value="7"/>
+                <Setter Property="Width" Value="Auto"/><Setter Property="MinWidth" Value="0"/><Setter Property="Height" Value="10"/><Setter Property="MinHeight" Value="10"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ScrollBar">
-                            <Border Background="{DynamicResource ScrollBack}" CornerRadius="3">
+                            <Grid Background="Transparent">
                                 <Track x:Name="PART_Track">
-                                    <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Bar}" Command="ScrollBar.PageLeftCommand" Background="Transparent"/></Track.DecreaseRepeatButton>
-                                    <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Bar}" Command="ScrollBar.PageRightCommand" Background="Transparent"/></Track.IncreaseRepeatButton>
-                                    <Track.Thumb><Thumb Style="{StaticResource ThinThumb}" MinWidth="18"/></Track.Thumb>
+                                    <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageLeftCommand"/></Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageRightCommand"/></Track.IncreaseRepeatButton>
+                                    <Track.Thumb><Thumb Style="{StaticResource ThinThumb}" Margin="2,2,2,2" MinWidth="18"/></Track.Thumb>
                                 </Track>
-                            </Border>
+                            </Grid>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
@@ -210,8 +231,86 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <!-- Mute button: red while muted (the IsChecked trigger above). -->
-    <Style x:Key="Toggle" TargetType="ToggleButton" BasedOn="{StaticResource Btn}"/>
+    <!-- v3.30 (Hallow Hub 2.28 look) a ghost button: no fill or line, a soft veil under the mouse - the quiet secondary actions -->
+    <Style x:Key="Ghost" TargetType="ButtonBase">
+        <Setter Property="Foreground" Value="{DynamicResource Soft}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Padding" Value="10,6"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ButtonBase">
+                    <Grid>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8"/>
+                        <Border x:Name="hl" Background="{DynamicResource Hover}" Opacity="0" CornerRadius="8"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
+                            <Path x:Name="ic" Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconConv}}"
+                                  Visibility="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconVis}}"
+                                  Margin="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconGap}}"
+                                  Fill="{TemplateBinding Foreground}" Stretch="Uniform" Width="13" Height="13" VerticalAlignment="Center"/>
+                            <ContentPresenter x:Name="cp" VerticalAlignment="Center"
+                                  Visibility="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource LabelVis}}"/>
+                        </StackPanel>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.08"/><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.14"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+                        <Trigger Property="Tag" Value="icon"><Setter TargetName="cp" Property="Visibility" Value="Collapsed"/><Setter TargetName="ic" Property="Margin" Value="0"/></Trigger>
+                        <Trigger Property="ToggleButton.IsChecked" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.12"/><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- v3.30 choices in a row (EQ presets, graphic / parametric): a quiet chip, and the one that's on filled with the text colour
+         (Hallow Hub's chips), so the accent stays for the main action -->
+    <Style x:Key="Pick" TargetType="ButtonBase" BasedOn="{StaticResource Ghost}">
+        <Setter Property="Background" Value="{DynamicResource PanelHi}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+        <Setter Property="Padding" Value="12,6"/>
+    </Style>
+    <Style x:Key="PickOn" TargetType="ButtonBase" BasedOn="{StaticResource Pick}">
+        <Setter Property="Background" Value="{DynamicResource Text}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Bg}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Bg}"/></Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- Mute button: a ghost button that fills red while muted -->
+    <Style x:Key="Toggle" TargetType="ToggleButton" BasedOn="{StaticResource Ghost}">
+        <Style.Triggers>
+            <Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="{DynamicResource Red}"/><Setter Property="Foreground" Value="{DynamicResource OnRed}"/></Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- v3.30 the top bar's text tabs (Hallow Hub 2.28): semibold, the accent underline while that window is open -->
+    <Style x:Key="Tab" TargetType="ButtonBase">
+        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="10,0"/>
+        <Setter Property="Height" Value="44"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ButtonBase">
+                    <Grid Background="Transparent">
+                        <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        <Border x:Name="u" Height="3" VerticalAlignment="Bottom" Margin="10,0,10,0" CornerRadius="1.5" Background="{TemplateBinding BorderBrush}"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <Style x:Key="Accent" TargetType="Button" BasedOn="{StaticResource Btn}">
         <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource AccentHiBrush}"/>
@@ -348,7 +447,10 @@
                     <Grid>
                         <Border x:Name="bd" Background="Transparent" CornerRadius="5" Padding="6,5,10,5" MinWidth="150">
                             <DockPanel>
-                                <Path x:Name="chk" DockPanel.Dock="Left" Width="10" Height="8" Margin="2,0,10,0" Data="M0,4 L3.5,7.5 L10,0" Stroke="{DynamicResource AccentInkBrush}" StrokeThickness="1.8" Stretch="None" VerticalAlignment="Center" Visibility="Hidden"/>
+                                <Grid DockPanel.Dock="Left" Width="13" Margin="1,0,9,0" VerticalAlignment="Center">
+                                    <Path x:Name="chk" Width="10" Height="8" Data="M0,4 L3.5,7.5 L10,0" Stroke="{DynamicResource AccentInkBrush}" StrokeThickness="1.8" Stretch="None" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Hidden"/>
+                                    <ContentPresenter ContentSource="Icon" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                </Grid>
                                 <Path x:Name="arrow" DockPanel.Dock="Right" Margin="14,0,0,0" Data="M0,0 L4,4 L0,8" Stroke="{DynamicResource Muted}" StrokeThickness="1.5" VerticalAlignment="Center" Visibility="Collapsed"/>
                                 <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
                             </DockPanel>

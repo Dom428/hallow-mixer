@@ -187,9 +187,9 @@ namespace HallowMixer
             on.Click += (o, e) => { if (Cur() == null) return; Cur().On = on.IsChecked == true; Redraw(); Fire(); };
             type = new ComboBox { Style = (Style)FindResource("Combo"), Width = 120, ItemsSource = PEq.TypeNames };
             type.SelectionChanged += (o, e) => { if (loading || Cur() == null || type.SelectedIndex < 0) return; Cur().Type = PEq.Types[type.SelectedIndex]; if (!PEq.HasGain(Cur())) Cur().Q = 0.71; Redraw(); Sync(); Fire(); };
-            remove = new Button { Content = "Remove band", Style = (Style)FindResource("Btn") };
+            remove = new Button { Content = "Remove band", Style = (Style)FindResource("Ghost") };
             remove.Click += (o, e) => { if (Cur() == null) return; bands.RemoveAt(sel); sel = Math.Min(sel, bands.Count - 1); Redraw(); Sync(); Fire(); };
-            var add = new Button { Content = "Add band", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0) };
+            var add = new Button { Content = "Add band", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 8, 0) };
             add.Click += (o, e) => { if (bands.Count >= 10) return; bands.Add(PBand.P("PK", 1000, 0, 1.41)); sel = bands.Count - 1; Redraw(); Sync(); Fire(); };
             DockPanel.SetDock(title, Dock.Left); DockPanel.SetDock(on, Dock.Left); DockPanel.SetDock(type, Dock.Left); DockPanel.SetDock(remove, Dock.Right); DockPanel.SetDock(add, Dock.Right);
             head.Children.Add(title); head.Children.Add(on); head.Children.Add(type); head.Children.Add(remove); head.Children.Add(add); head.Children.Add(new Border());

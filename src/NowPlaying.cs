@@ -172,7 +172,7 @@ namespace HallowMixer
 
         Button IconBtn(FrameworkElement icon, string tip, string cmd)
         {
-            var b = new Button { Content = icon, Style = (Style)FindResource("Btn"), Width = 30, Height = 22, Padding = new Thickness(0), Margin = new Thickness(2, 0, 2, 0), ToolTip = tip };
+            var b = new Button { Content = icon, Style = (Style)FindResource("Ghost"), Width = 30, Height = 24, Padding = new Thickness(0), Margin = new Thickness(1, 0, 1, 0), ToolTip = tip };   // v3.30 ghost
             System.Windows.Automation.AutomationProperties.SetName(b, tip);
             b.Click += (s, e) => { if (Command != null) Command(cmd); };
             return b;
@@ -181,7 +181,7 @@ namespace HallowMixer
 
         public NowCard()
         {
-            CornerRadius = new CornerRadius(9); BorderThickness = new Thickness(1); Padding = new Thickness(8, 6, 6, 6); Margin = new Thickness(0, 0, 0, 6);
+            CornerRadius = new CornerRadius(8); Padding = new Thickness(8, 6, 6, 4); Margin = new Thickness(0, 0, 0, 6);   // v3.30 no outline
             Visibility = Visibility.Collapsed;
             var g = new Grid();
             for (int i = 0; i < 3; i++) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -201,7 +201,7 @@ namespace HallowMixer
         {
             if (m == null) { Visibility = Visibility.Collapsed; return; }
             Visibility = Visibility.Visible;
-            Background = Look.Tint(c, 0.13); BorderBrush = Look.Tint(c, 0.4);   // v3.25 follows light / dark
+            Background = Look.Tint(c, Look.IsLight ? 0.1 : 0.13);   // v3.25 follows light / dark; v3.30 a soft tint, no outline
             title.Text = m.Title;
             sub.Text = string.IsNullOrEmpty(m.Artist) ? m.App : m.Artist;
             ToolTip = m.Line + "\n" + m.App + (m.Playing ? "" : " (paused)");

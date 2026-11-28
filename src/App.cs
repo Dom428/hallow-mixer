@@ -22,14 +22,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Mixer")]
 [assembly: AssemblyProduct("Hallow Mixer")]
 [assembly: AssemblyDescription("Per-app volume mixer: game, chat, music, media")]
-[assembly: AssemblyVersion("3.29.0.0")]
-[assembly: AssemblyFileVersion("3.29.0.0")]
+[assembly: AssemblyVersion("3.30.0.0")]
+[assembly: AssemblyFileVersion("3.30.0.0")]
 
 namespace HallowMixer
 {
     public static class Program
     {
-        public const string Version = "3.29";
+        public const string Version = "3.30";
         public static List<CliCommand> StartupCommands = new List<CliCommand>();
         public static string HubApp = "Hub";
         public static string DataDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HallowMixer");
@@ -151,7 +151,7 @@ namespace HallowMixer
             Topmost = true; ShowInTaskbar = false; SizeToContent = SizeToContent.WidthAndHeight; ResizeMode = ResizeMode.NoResize;
             var sp = new StackPanel { Width = 300 };
             var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            var close = new Button { Content = "x", Style = (Style)FindResource("Btn"), Padding = new Thickness(8, 1, 8, 3), ToolTip = "Close the mini mixer" };
+            var close = new Button { Content = "x", Tag = "icon", Style = (Style)FindResource("Ghost"), Width = 28, Height = 26, Padding = new Thickness(0), ToolTip = "Close the mini mixer" };
             close.Click += (o, e) => { s.MiniOpen = false; s.Save(); Hide(); };
             DockPanel.SetDock(close, Dock.Right); head.Children.Add(close);
             head.Children.Add(new TextBlock { Text = "HALLOW MIXER", FontWeight = FontWeights.Bold, FontSize = 11, Foreground = Accent.Ink, VerticalAlignment = VerticalAlignment.Center });
@@ -516,73 +516,73 @@ namespace HallowMixer
         // ================================================================ layout
         UIElement Build()
         {
-            var root = new Grid { Margin = new Thickness(18, 12, 18, 12) };
+            var root = new Grid { Margin = new Thickness(20, 4, 20, 12) };
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-            // ---- header: name + master output
+            // ---- header: name, text tabs for the other windows, master output, More and Settings
             // v3.23 a grid, so the output list gets narrower in a small window instead of pushing buttons off the edge
-            var head = new Grid { Margin = new Thickness(0, 0, 0, 10) };
-            foreach (var w in new[] { GridLength.Auto, new GridLength(0.001, GridUnitType.Star), GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto })
+            // v3.30 (Hallow Hub 2.28 look) the row of square icon buttons became text tabs (EQ, Games, Apps, Stream - underlined while
+            // open), Mini mixer moved into the "..." More menu, and the right side keeps only Mute, More and Settings as icons
+            var head = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            foreach (var w in new[] { GridLength.Auto, GridLength.Auto, new GridLength(0.001, GridUnitType.Star), GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto })
                 head.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
             head.ColumnDefinitions[4].MaxWidth = 230; head.ColumnDefinitions[4].MinWidth = 100;
             var title = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            try { title.Children.Add(new Image { Source = BitmapFromIcon(), Width = 30, Height = 30, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center }); } catch { }
-            title.Children.Add(new TextBlock { Text = "HALLOW", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Accent.Ink, VerticalAlignment = VerticalAlignment.Center });
-            title.Children.Add(new TextBlock { Text = " MIXER", FontSize = 22, FontWeight = FontWeights.Light, Foreground = Look.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 18, 0) });
+            try { title.Children.Add(new Image { Source = BitmapFromIcon(), Width = 28, Height = 28, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center }); } catch { }
+            title.Children.Add(new TextBlock { Text = "HALLOW", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = Accent.Ink, VerticalAlignment = VerticalAlignment.Center });
+            title.Children.Add(new TextBlock { Text = " MIXER", FontSize = 20, FontWeight = FontWeights.Light, Foreground = Look.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) });
             head.Children.Add(title);
             var mp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var gear = gearBtn = new ToggleButton { Content = "Settings", Tag = "icon", Width = 36, Height = 30, Padding = new Thickness(0), ToolTip = "Settings", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 18, 0) };
+            var gear = gearBtn = new ToggleButton { Content = "Settings", Tag = "icon", Width = 34, Height = 32, Padding = new Thickness(0), ToolTip = "Settings", Style = (Style)FindResource("Ghost") };
             gear.Checked += (s, e) => { settingsPanel.Visibility = Visibility.Visible; };
             gear.Unchecked += (s, e) => { settingsPanel.Visibility = Visibility.Collapsed; };
-            var miniBtn = new Button { Content = "Mini", Tag = "icon", Width = 36, Height = 30, Padding = new Thickness(0), Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0), ToolTip = "Mini mixer (small, always on top)" };
-            miniBtn.Click += (s, e) => ToggleMini();
-            updateBtn = new Button { Style = (Style)FindResource("Accent"), Margin = new Thickness(0, 0, 8, 0), Visibility = Visibility.Collapsed };
-            updateBtn.Click += (s, e) => InstallUpdate();
-            mp.Children.Add(updateBtn);
-            mp.Children.Add(miniBtn);
-            var eqBtn = new Button { Content = "EQ", Tag = "icon", Width = 36, Height = 30, Padding = new Thickness(0), Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0), ToolTip = "Equalizer for each headset, speaker and mic" };
-            eqBtn.Click += (s, e) => OpenEq();
-            mp.Children.Add(eqBtn);
-            var streamBtn = new Button { Content = "Stream", Tag = "icon", Width = 36, Height = 30, Padding = new Thickness(0), Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0), ToolTip = "OBS: a separate mix for your stream, and presets per scene" };
-            streamBtn.Click += (s, e) =>
+            Func<string, string, ButtonBase> tab = (text, tip) => { var t = new Button { Content = text, ToolTip = tip, Style = (Style)FindResource("Tab") }; mp.Children.Add(t); return t; };
+            eqTab = tab("EQ", "Equalizer for each headset, speaker and mic");
+            eqTab.Click += (s, e) => OpenEq();
+            gamesTab = tab("GAMES", "Each game's saved levels and EQ");
+            gamesTab.Click += (s, e) =>
             {
-                if (streamWin == null || !streamWin.IsLoaded) { streamWin = new StreamWindow(eng, obs, ConnectObs) { Owner = this }; streamWin.Closed += (o, a) => eng.S.Save(); streamWin.Show(); }
-                else streamWin.Activate();
-            };
-            mp.Children.Add(streamBtn);
-            var gamesBtn = new Button { Content = "Games", Tag = "icon", Width = 36, Height = 30, Padding = new Thickness(0), Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0), ToolTip = "Each game's saved levels and EQ" };
-            gamesBtn.Click += (s, e) =>
-            {
-                if (gamesWin == null || !gamesWin.IsLoaded) { gamesWin = new GamesWindow(eng, () => { LoadValues(); if (eqWin != null && eqWin.IsLoaded) eqWin.Reload(); }) { Owner = this }; gamesWin.Show(); }
+                if (gamesWin == null || !gamesWin.IsLoaded) { gamesWin = new GamesWindow(eng, () => { LoadValues(); if (eqWin != null && eqWin.IsLoaded) eqWin.Reload(); }) { Owner = this }; TabOpen(gamesTab, gamesWin); gamesWin.Show(); }
                 else { gamesWin.Fill(); gamesWin.Activate(); }
             };
-            mp.Children.Add(gamesBtn);
-            var appsBtn = new Button { Content = "Apps", Tag = "icon", Width = 36, Height = 30, Padding = new Thickness(0), Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0), ToolTip = "App rules: each app's channel, start level and output - also for apps that aren't running" };
-            appsBtn.Click += (s, e) => OpenApps();
-            mp.Children.Add(appsBtn);
-            mp.Children.Add(gear);
-            var phones = new Viewbox { Width = 16, Height = 16, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Child = Icons.Make("headphones", 16, Look.Muted), ToolTip = "Output" };
+            appsTab = tab("APPS", "App rules: each app's channel, start level and output - also for apps that aren't running");
+            appsTab.Click += (s, e) => OpenApps();
+            streamTab = tab("STREAM", "OBS: a separate mix for your stream, and presets per scene");
+            streamTab.Click += (s, e) =>
+            {
+                if (streamWin == null || !streamWin.IsLoaded) { streamWin = new StreamWindow(eng, obs, ConnectObs) { Owner = this }; streamWin.Closed += (o, a) => eng.S.Save(); TabOpen(streamTab, streamWin); streamWin.Show(); }
+                else streamWin.Activate();
+            };
+            updateBtn = new Button { Style = (Style)FindResource("Accent"), Margin = new Thickness(10, 0, 0, 0), Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center };
+            updateBtn.Click += (s, e) => InstallUpdate();
+            mp.Children.Add(updateBtn);
+            var phones = new Viewbox { Width = 15, Height = 15, Margin = new Thickness(12, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Child = Icons.Make("headphones", 16, Look.Muted), ToolTip = "Output" };
             Grid.SetColumn(phones, 3); head.Children.Add(phones);
             outputPick = new ComboBox { Style = (Style)FindResource("Combo"), ToolTip = "Windows' default output - where apps play unless a channel sends them somewhere else" };
             outputPick.DropDownOpened += (s, e) => FillDevices(outputPick, 0, null, false);
             outputPick.SelectionChanged += (s, e) => { if (loading) return; var d = outputPick.SelectedItem as AudioDevice; if (d != null) { CoreAudio.SetDefault(d.Id); if (eng.S.AutoSwitch) { eng.S.PrimaryOut = d.Id; lastAuto = d.Id; dirty = true; } LoadMaster(); } };
             Grid.SetColumn(outputPick, 4); head.Children.Add(outputPick);
             masterMeter = new Rectangle { Width = 0, Height = 4, Fill = Accent.Brush, HorizontalAlignment = HorizontalAlignment.Left, RadiusX = 2, RadiusY = 2 };
-            var ms = new Grid { Width = 130, Margin = new Thickness(14, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+            var ms = new Grid { Width = 120, Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             master = new Slider { Style = (Style)FindResource("HFader"), Minimum = 0, Maximum = 100, Foreground = Look.Text, VerticalAlignment = VerticalAlignment.Center, ToolTip = "Master volume" };
             master.ValueChanged += (s, e) => { if (!loading) { var id = CoreAudio.DefaultId(0); if (id != null) CoreAudio.SetLevel(id, (float)(master.Value / 100)); } };
             ms.Children.Add(master);
             var mm = new Border { Height = 4, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -6), Child = masterMeter };
             ms.Children.Add(mm);
             Grid.SetColumn(ms, 5); head.Children.Add(ms);
-            masterMute = new ToggleButton { Content = "Mute", Tag = "icon", Style = (Style)FindResource("Toggle"), Width = 34, Height = 30, Padding = new Thickness(0), ToolTip = "Mute everything" };
+            masterMute = new ToggleButton { Content = "Mute", Tag = "icon", Style = (Style)FindResource("Toggle"), Width = 34, Height = 32, Padding = new Thickness(0), ToolTip = "Mute everything" };
             masterMute.Click += (s, e) => { var id = CoreAudio.DefaultId(0); if (id != null) CoreAudio.SetMute(id, masterMute.IsChecked == true); masterMute.Content = masterMute.IsChecked == true ? "Muted" : "Mute"; };
             Grid.SetColumn(masterMute, 6); head.Children.Add(masterMute);
-            Grid.SetColumn(mp, 2); head.Children.Add(mp);
+            var more = new Button { Content = "⋯", FontSize = 16, Width = 34, Height = 32, Padding = new Thickness(0, 0, 0, 3), Margin = new Thickness(6, 0, 0, 0), Style = (Style)FindResource("Ghost"), ToolTip = "More: mini mixer, why the volume changed" };
+            System.Windows.Automation.AutomationProperties.SetName(more, "More");
+            more.Click += (s, e) => { var m = MoreMenu(); m.PlacementTarget = more; m.Placement = PlacementMode.Bottom; m.IsOpen = true; };
+            Grid.SetColumn(more, 7); head.Children.Add(more);
+            Grid.SetColumn(gear, 8); head.Children.Add(gear);
+            Grid.SetColumn(mp, 1); head.Children.Add(mp);
             var top = new StackPanel(); top.Children.Add(head); top.Children.Add(BuildNotices());
             Grid.SetRow(top, 0); root.Children.Add(top);
 
@@ -593,17 +593,16 @@ namespace HallowMixer
             Grid.SetRow(row, 1); root.Children.Add(row);
 
             // ---- game / chat balance + presets
-            var bar = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 7, 10, 7), Margin = new Thickness(5, 10, 5, 0),
-                BorderBrush = Look.Get("BarLine"), BorderThickness = new Thickness(1) };
+            var bar = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 6, 8, 6), Margin = new Thickness(4, 8, 4, 0) };   // v3.30 no outline
             var bg = new DockPanel();
             var bl = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            bl.Children.Add(new TextBlock { Text = "GAME", FontWeight = FontWeights.Bold, Foreground = Look.Ink(Colors["game"]), VerticalAlignment = VerticalAlignment.Center });
+            bl.Children.Add(new TextBlock { Text = "GAME", FontWeight = FontWeights.SemiBold, FontSize = 12, Foreground = Look.Ink(Colors["game"]), VerticalAlignment = VerticalAlignment.Center });
             balance = new Slider { Style = (Style)FindResource("Balance"), Minimum = -100, Maximum = 100, Width = 240, Margin = new Thickness(12, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center,
                 ToolTip = "Game / chat balance. Drag toward CHAT to turn the game down while you talk. Ctrl+Alt+PageUp / PageDown. Double-click to centre." };
             balance.ValueChanged += (s, e) => { if (loading) return; eng.S.ChatMix = (int)Math.Round(balance.Value); eng.Apply(); eng.NoteLevelsChanged(); dirty = true; UpdateBalanceText(); };
             balance.MouseDoubleClick += (s, e) => { balance.Value = 0; };
             bl.Children.Add(balance);
-            bl.Children.Add(new TextBlock { Text = "CHAT", FontWeight = FontWeights.Bold, Foreground = Look.Ink(Colors["chat"]), VerticalAlignment = VerticalAlignment.Center });
+            bl.Children.Add(new TextBlock { Text = "CHAT", FontWeight = FontWeights.SemiBold, FontSize = 12, Foreground = Look.Ink(Colors["chat"]), VerticalAlignment = VerticalAlignment.Center });
             balanceText = new TextBlock { Foreground = Look.Muted, Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Width = 110 };
             bl.Children.Add(balanceText);
             DockPanel.SetDock(bl, Dock.Left); bg.Children.Add(bl);
@@ -614,7 +613,7 @@ namespace HallowMixer
             Grid.SetRow(bar, 2); root.Children.Add(bar);
 
             // ---- status line
-            status = new TextBlock { Foreground = Look.Muted, FontSize = 11.5, Margin = new Thickness(8, 8, 6, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+            status = new TextBlock { Foreground = Look.Muted, FontSize = 11.5, Margin = new Thickness(6, 8, 6, 0), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             status.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("Text") { Source = status });
             loudText = new TextBlock { Foreground = Look.Muted, FontSize = 11.5, Margin = new Thickness(12, 8, 6, 0) };   // v3.21 loudness meter
             var srow = new DockPanel(); DockPanel.SetDock(loudText, Dock.Right); srow.Children.Add(loudText);
@@ -637,8 +636,9 @@ namespace HallowMixer
         {
             var col = C(hex);
             // v3.23 one slim line: the whole message is in the tooltip when it doesn't fit (v3.25 tints follow light / dark)
-            var b = new Border { Background = Look.Tint(col, 0.12), BorderBrush = Look.Tint(col, 0.45), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(9),
-                Padding = new Thickness(10, 3, 4, 3), Margin = new Thickness(5, 0, 5, 8), Visibility = Visibility.Collapsed };
+            // v3.30 calmer: the panel colour with a faint tint, no outline - the icon carries the colour
+            var b = new Border { Background = Look.Tint(col, 0.07), CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 4, 4, 4), Margin = new Thickness(4, 0, 4, 8), Visibility = Visibility.Collapsed };
             var dp = new DockPanel();
             var ic = Icons.Make(icon, 13, Look.Ink(col)); ic.Margin = new Thickness(1, 0, 10, 0); ic.VerticalAlignment = VerticalAlignment.Center;
             DockPanel.SetDock(ic, Dock.Left); dp.Children.Add(ic);
@@ -661,7 +661,7 @@ namespace HallowMixer
                 RebuildSettings(); UpdateNotices();
                 Status("Hallow Mixer now starts with Windows (in the tray), so the phone controls and Overlay's mic warning are there after a restart.");
             };
-            var no = new Button { Content = "Don't show again", Style = (Style)FindResource("Btn"), ToolTip = "Don't show again - Settings and the tray menu still have Start with Windows" };
+            var no = new Button { Content = "Don't show again", Style = (Style)FindResource("Ghost"), ToolTip = "Don't show again - Settings and the tray menu still have Start with Windows" };
             no.Click += (s, e) => { eng.S.StartNoticeOff = true; dirty = true; UpdateNotices(); Status("OK. Start with Windows is in Settings and the tray menu if you change your mind."); };
             startNotice = Notice("power-off", "#F07820", new TextBlock { Text = "Hallow Mixer doesn't start with Windows - after a restart your levels and hotkeys are off until you open it.",
                 ToolTip = "Hallow Mixer doesn't start with Windows. After a restart your levels, hotkeys, phone controls and Hallow Overlay's mic warning stay off until you open it." }, on, no);
@@ -701,26 +701,50 @@ namespace HallowMixer
 
         void OpenEq()
         {
-            if (eqWin == null || !eqWin.IsLoaded) { eqWin = new EqWindow(eng.S) { Owner = this, OnChanged = eng.NoteEqChanged }; eqWin.Closed += (o, a) => { eng.S.Save(); }; eqWin.Show(); }
+            if (eqWin == null || !eqWin.IsLoaded) { eqWin = new EqWindow(eng.S) { Owner = this, OnChanged = eng.NoteEqChanged }; eqWin.Closed += (o, a) => { eng.S.Save(); }; TabOpen(eqTab, eqWin); eqWin.Show(); }
             else eqWin.Activate();
+        }
+
+        // ---- v3.30 the header's text tabs: the accent underline while that window is open (Hallow Hub 2.28)
+        ButtonBase eqTab, gamesTab, appsTab, streamTab;
+        void TabOpen(ButtonBase tab, Window w)
+        {
+            if (tab == null || w == null) return;
+            tab.BorderBrush = Accent.Brush; tab.Foreground = Look.Text;
+            w.Closed += (s, e) => { tab.ClearValue(Control.BorderBrushProperty); tab.ClearValue(Control.ForegroundProperty); };
+        }
+        // the "..." More menu: the rarer things (everything is also in the tray menu or Settings)
+        ContextMenu MoreMenu()
+        {
+            var m = new ContextMenu();
+            Func<string, string, Action, MenuItem> mi = (text, icon, act) =>
+            {
+                var x = new MenuItem { Header = text, Icon = Icons.Make(icon, 12, Look.Muted) };
+                x.Click += (s, e) => act(); m.Items.Add(x); return x;
+            };
+            mi(mini != null && mini.IsVisible ? "Close the mini mixer" : "Mini mixer (small, always on top)", "window-restore", ToggleMini);
+            mi("Why did the volume change?", "circle-info", ShowWhy);
+            m.Items.Add(new Separator { Style = (Style)FindResource(MenuItem.SeparatorStyleKey) });
+            mi("Settings", "gear", () => gearBtn.IsChecked = true);
+            return m;
         }
 
         // ---- settings flyout (top right)
         Border settingsPanel; ToggleButton gearBtn;
         Border BuildSettings()
         {
-            var b = new Border { Background = Look.Field, BorderBrush = Look.Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14),
-                Padding = new Thickness(18, 14, 18, 14), Width = 440, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, 58, 18, 18), Visibility = Visibility.Collapsed };
+            var b = new Border { Background = Look.Field, BorderBrush = Look.Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(20, 14, 12, 14), Width = 440, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 52, 20, 18), Visibility = Visibility.Collapsed };
             b.Effect = Look.Live(new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 4 }, x => x.Opacity = Look.IsLight ? 0.16 : 0.5);   // v3.25 softer in light mode
             var sp = new StackPanel();
             var sh = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-            var shClose = new Button { Content = "x", Tag = "icon", Style = (Style)FindResource("Btn"), Width = 30, Height = 28, Padding = new Thickness(0), ToolTip = "Close settings" };
+            var shClose = new Button { Content = "x", Tag = "icon", Style = (Style)FindResource("Ghost"), Width = 32, Height = 30, Padding = new Thickness(0), ToolTip = "Close settings" };
             shClose.Click += (s, e) => { if (gearBtn != null) gearBtn.IsChecked = false; else b.Visibility = Visibility.Collapsed; };
             DockPanel.SetDock(shClose, Dock.Right); sh.Children.Add(shClose);
             var shIcon = Icons.Make("gear", 16, Accent.Ink); shIcon.Margin = new Thickness(0, 0, 10, 0); shIcon.VerticalAlignment = VerticalAlignment.Center;
             DockPanel.SetDock(shIcon, Dock.Left); sh.Children.Add(shIcon);
-            sh.Children.Add(new TextBlock { Text = "Settings", FontWeight = FontWeights.Bold, FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
+            sh.Children.Add(new TextBlock { Text = "Settings", FontWeight = FontWeights.SemiBold, FontSize = 17, VerticalAlignment = VerticalAlignment.Center });
             sp.Children.Add(sh);
             var pr = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
             var prl = new TextBlock { Text = "Profile", Width = 52, VerticalAlignment = VerticalAlignment.Center };
@@ -939,12 +963,10 @@ namespace HallowMixer
         {
             // card: a soft glow of the channel colour fading down from the top, thin coloured outline
             // v3.25 light mode: no glow, a flat white card with a slightly stronger coloured outline
+            // v3.30 (Hallow Hub 2.28 look) calm cards: the panel colour, no glow or outline, 10 px corners - the channel colour
+            // stays in the icon, the fader and the meter
             var sc = st.Color;
-            var glow = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
-            glow.GradientStops.Add(new GradientStop()); glow.GradientStops.Add(new GradientStop { Offset = 0.28 });
-            Look.Live(glow, x => { x.GradientStops[0].Color = Look.IsLight ? Look.Col("Panel") : Look.Mix(sc, 0.15); x.GradientStops[1].Color = Look.Col("Panel"); });
-            var shell = new Border { Background = glow, CornerRadius = new CornerRadius(14), Margin = new Thickness(4, 0, 4, 0), Padding = new Thickness(10, 10, 10, 10),
-                BorderBrush = Look.Live(new SolidColorBrush(), x => x.Color = Look.Mix(sc, Look.IsLight ? 0.4 : 0.28)), BorderThickness = new Thickness(1), ClipToBounds = true };
+            var shell = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(10), Margin = new Thickness(4, 0, 4, 0), Padding = new Thickness(12, 12, 10, 10), ClipToBounds = true };
             var g = st.Body = new Grid();
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });                                                       // header
             g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = FaderMin, MaxHeight = FaderMax });   // fader
@@ -956,7 +978,7 @@ namespace HallowMixer
                 Background = Look.Tint(sc, 0.24), Child = Icons.Make(icon, 14, Look.Ink(sc)) };
             DockPanel.SetDock(chip, Dock.Left); hdr.Children.Add(chip);
             var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            names.Children.Add(new TextBlock { Text = name, FontWeight = FontWeights.Bold, FontSize = 13.5, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = name });
+            names.Children.Add(new TextBlock { Text = name, FontWeight = FontWeights.SemiBold, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = name });
             st.Sub = new TextBlock { Foreground = Look.Muted, FontSize = 10.5, TextTrimming = TextTrimming.CharacterEllipsis };
             st.Sub.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("Text") { Source = st.Sub });
             names.Children.Add(st.Sub);
@@ -1081,18 +1103,19 @@ namespace HallowMixer
             Grid.SetRow(ctl, 2); g.Children.Add(ctl);
             // the mic's tools sit where the other columns list their apps (labelled, with room to scroll)
             var tools = new StackPanel();
-            Func<ButtonBase, ButtonBase> add = b => { b.Height = 28; b.Padding = new Thickness(8, 0, 8, 0); b.FontSize = 11.5; b.Margin = new Thickness(0, 0, 0, 5); b.HorizontalContentAlignment = HorizontalAlignment.Left; tools.Children.Add(b); return b; };
-            var test = new Button { Content = "Test mic", Style = (Style)FindResource("Btn"), ToolTip = "Records 5 seconds, then plays it back - exactly what Discord and games hear" };
+            // v3.30 quiet rows (ghost buttons, left-aligned like the apps in the other columns); Discord-ready keeps the accent as text
+            Func<ButtonBase, ButtonBase> add = b => { b.Height = 30; b.Padding = new Thickness(8, 0, 8, 0); b.FontSize = 12; b.Margin = new Thickness(0, 0, 0, 2); b.HorizontalContentAlignment = HorizontalAlignment.Left; tools.Children.Add(b); return b; };
+            var test = new Button { Content = "Test mic", Style = (Style)FindResource("Ghost"), ToolTip = "Records 5 seconds, then plays it back - exactly what Discord and games hear" };
             test.Click += (s, e) => TestMic(test);
             add(test);
-            var auto = new Button { Content = "Auto level", Style = (Style)FindResource("Btn"), ToolTip = "Talk normally for 5 seconds - Hallow Mixer sets your mic so you're loud and clear, never distorted" };
+            var auto = new Button { Content = "Auto level", Style = (Style)FindResource("Ghost"), ToolTip = "Talk normally for 5 seconds - Hallow Mixer sets your mic so you're loud and clear, never distorted" };
             auto.Click += (s, e) => AutoMicLevel(auto);
             add(auto);
-            var ready = new Button { Content = "Discord-ready", Style = (Style)FindResource("Accent"),
+            var ready = new Button { Content = "Discord-ready", Style = (Style)FindResource("Ghost"), Foreground = Accent.Ink, FontWeight = FontWeights.SemiBold,
                 ToolTip = "One click: unmute, a good level that stays put, voice EQ and rumble cut (needs Equalizer APO for the EQ part)" };
             ready.Click += (s, e) => DiscordReady();
             add(ready);
-            nvBtn = new Button { Style = (Style)FindResource("Btn"), Visibility = Visibility.Collapsed };
+            nvBtn = new Button { Style = (Style)FindResource("Ghost"), Visibility = Visibility.Collapsed };
             nvBtn.Click += (s, e) => NoiseRemoval();
             add(nvBtn);
             g.Children.Add(ListScroller(tools));
@@ -1296,9 +1319,9 @@ namespace HallowMixer
         // v3.23 one compact card per app: icon (click = mute), name, its level, and a thin slider
         UIElement AppRow(MixApp a, Strip st)
         {
-            var p = new Border { Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(7, 5, 7, 3), CornerRadius = new CornerRadius(8),
-                Background = Look.Get("Card"), BorderBrush = Look.Get("CardLine"), BorderThickness = new Thickness(1) };
-            p.MouseEnter += (o, e) => p.Background = Look.Get("CardHi"); p.MouseLeave += (o, e) => p.Background = Look.Get("Card");
+            // v3.30 a plain row on the channel's panel, no outline - the lighter surface shows under the mouse
+            var p = new Border { Margin = new Thickness(0, 0, 0, 2), Padding = new Thickness(6, 5, 6, 4), CornerRadius = new CornerRadius(8), Background = Brushes.Transparent };
+            p.MouseEnter += (o, e) => p.Background = Look.PanelHi; p.MouseLeave += (o, e) => p.Background = Brushes.Transparent;
             var col = new StackPanel();
             var line = new DockPanel();
             var icon = AppIconView(a, st); icon.Margin = new Thickness(0, 0, 7, 0); icon.Cursor = Cursors.Hand; icon.VerticalAlignment = VerticalAlignment.Center;
@@ -1607,11 +1630,12 @@ namespace HallowMixer
             if (presetBar != null)
             {
                 presetBar.Children.Clear();
-                presetBar.Children.Add(Label("Presets", 0, 8));
+                presetBar.Children.Add(new TextBlock { Text = "PRESETS", Foreground = Look.Muted, FontSize = 11, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
                 foreach (var p in eng.S.Presets)
                 {
                     var preset = p;
-                    var b = new Button { Content = p.Name, Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 6, 0), MinWidth = 64,
+                    // v3.30 quiet ghost buttons (Hallow Hub 2.28): no fill or outline until the mouse is on one
+                    var b = new Button { Content = p.Name, Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 2, 0), MinWidth = 56, Height = 32,
                         ToolTip = "Click to use " + p.Name + (eng.S.PresetKeys && eng.S.Presets.IndexOf(p) < 9 ? " (Ctrl+Alt+" + (eng.S.Presets.IndexOf(p) + 1) + ")" : "") + ". Right-click to save, rename or delete." };
                     b.Click += (s, e) => UsePreset(preset);
                     var cm = new ContextMenu();
@@ -1631,7 +1655,8 @@ namespace HallowMixer
                 }
                 if (eng.S.Presets.Count < 8)
                 {
-                    var add = new Button { Content = "+", Style = (Style)FindResource("Btn"), MinWidth = 30, ToolTip = "New preset from the current levels" };
+                    var add = new Button { Content = "+", Tag = "icon", Style = (Style)FindResource("Ghost"), Width = 32, Height = 32, Padding = new Thickness(0), ToolTip = "New preset from the current levels" };
+                    System.Windows.Automation.AutomationProperties.SetName(add, "New preset");
                     add.Click += (s, e) =>
                     {
                         var n = Ask("New preset", "Name for a preset with the current levels:", "Preset " + (eng.S.Presets.Count + 1));
@@ -1661,7 +1686,7 @@ namespace HallowMixer
             sp.Children.Add(box);
             var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             var ok = new Button { Content = "OK", Style = (Style)owner.FindResource("Accent"), IsDefault = true, MinWidth = 70, Margin = new Thickness(0, 0, 8, 0) };
-            var cancel = new Button { Content = "Cancel", Style = (Style)owner.FindResource("Btn"), IsCancel = true, MinWidth = 70 };
+            var cancel = new Button { Content = "Cancel", Style = (Style)owner.FindResource("Ghost"), IsCancel = true, MinWidth = 70 };
             string result = null;
             ok.Click += (s, e) => { result = box.Text; w.DialogResult = true; };
             row.Children.Add(ok); row.Children.Add(cancel); sp.Children.Add(row);
@@ -1882,7 +1907,7 @@ namespace HallowMixer
         SetupWindow setupWin; GamesWindow gamesWin; AppsWindow appsWin;
         void OpenApps()
         {
-            if (appsWin == null || !appsWin.IsLoaded) { appsWin = new AppsWindow(eng, () => { RebuildApps(); }) { Owner = this }; appsWin.Show(); }
+            if (appsWin == null || !appsWin.IsLoaded) { appsWin = new AppsWindow(eng, () => { RebuildApps(); }) { Owner = this }; TabOpen(appsTab, appsWin); appsWin.Show(); }
             else { appsWin.Fill(); appsWin.Activate(); }
         }
         void OpenSetup()

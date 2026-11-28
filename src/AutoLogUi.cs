@@ -11,7 +11,7 @@ namespace HallowMixer
     {
         Button BuildWhyButton()
         {
-            var b = new Button { Content = "Why?", Style = (Style)FindResource("Btn"), Padding = new Thickness(9, 1, 9, 2), FontSize = 11.5, Margin = new Thickness(8, 6, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+            var b = new Button { Content = "Why?", Style = (Style)FindResource("Ghost"), Padding = new Thickness(8, 2, 8, 3), FontSize = 11.5, Margin = new Thickness(8, 6, 0, 0), VerticalAlignment = VerticalAlignment.Center,   // v3.30 ghost
                 ToolTip = "What Mixer turned down by itself, and why (ducking for Chat, Smart Volume, per-game levels, ads...)" };
             b.Click += (s, e) => ShowWhy();
             AutoLog.Added += () => Dispatcher.BeginInvoke(new Action(() => { var l = AutoLog.Recent(1).FirstOrDefault(); if (l != null && l.Kind != "quiet" && l.Kind != "game-levels" && l.Kind != "ad") Status(l.Text); }));

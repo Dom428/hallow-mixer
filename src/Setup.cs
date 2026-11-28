@@ -167,16 +167,16 @@ namespace HallowMixer
         }
         Border Card(string title, string text, bool enabled, Action click)
         {
-            var b = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(8), Padding = new Thickness(18, 14, 18, 14), Margin = new Thickness(0, 0, 0, 10),
-                BorderThickness = new Thickness(1), BorderBrush = Look.Line, Cursor = enabled ? Cursors.Hand : Cursors.Arrow, Opacity = enabled ? 1 : 0.45 };
+            var b = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(10), Padding = new Thickness(18, 14, 18, 14), Margin = new Thickness(0, 0, 0, 8),
+                Cursor = enabled ? Cursors.Hand : Cursors.Arrow, Opacity = enabled ? 1 : 0.45 };
             var sp = new StackPanel();
-            sp.Children.Add(new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeights.Bold });
+            sp.Children.Add(new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeights.SemiBold });
             sp.Children.Add(new TextBlock { Text = text, Foreground = Look.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
             b.Child = sp;
             if (enabled)
             {
-                b.MouseEnter += (s, e) => b.BorderBrush = Accent.Ink;
-                b.MouseLeave += (s, e) => b.BorderBrush = Look.Line;
+                b.MouseEnter += (s, e) => b.Background = Look.PanelHi;   // v3.30 no outline - the lighter surface under the mouse
+                b.MouseLeave += (s, e) => b.Background = Look.Panel;
                 b.MouseLeftButtonUp += (s, e) => click();
             }
             AutomationName(b, title);
@@ -185,7 +185,7 @@ namespace HallowMixer
         static void AutomationName(FrameworkElement e, string n) { System.Windows.Automation.AutomationProperties.SetName(e, n); }
         Button Btn(string text, bool accent, Action click)
         {
-            var b = new Button { Content = text, Style = (Style)FindResource(accent ? "Accent" : "Btn"), Margin = new Thickness(8, 0, 0, 0), MinWidth = 90 };
+            var b = new Button { Content = text, Style = (Style)FindResource(accent ? "Accent" : "Ghost"), Margin = new Thickness(8, 0, 0, 0), MinWidth = 90 };
             b.Click += (s, e) => click(); return b;
         }
         void Footer(params Button[] buttons)

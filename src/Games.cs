@@ -63,7 +63,7 @@ namespace HallowMixer
 
         Button Btn(string text, string tip, Action click)
         {
-            var b = new Button { Content = text, Style = (Style)FindResource("Btn"), Margin = new Thickness(6, 0, 0, 0), ToolTip = tip };
+            var b = new Button { Content = text, Style = (Style)FindResource("Ghost"), Margin = new Thickness(6, 0, 0, 0), ToolTip = tip };
             System.Windows.Automation.AutomationProperties.SetName(b, text);
             b.Click += (s, e) => click(); return b;
         }
