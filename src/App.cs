@@ -22,14 +22,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Mixer")]
 [assembly: AssemblyProduct("Hallow Mixer")]
 [assembly: AssemblyDescription("Per-app volume mixer: game, chat, music, media")]
-[assembly: AssemblyVersion("3.30.1.0")]
-[assembly: AssemblyFileVersion("3.30.1.0")]
+[assembly: AssemblyVersion("3.30.2.0")]
+[assembly: AssemblyFileVersion("3.30.2.0")]
 
 namespace HallowMixer
 {
     public static class Program
     {
-        public const string Version = "3.30.1";
+        public const string Version = "3.30.2";
         public static List<CliCommand> StartupCommands = new List<CliCommand>();
         public static string HubApp = "Hub";
         public static string DataDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HallowMixer");
@@ -1718,10 +1718,10 @@ namespace HallowMixer
                     eng.S.LastUpdateCheck = DateTime.Now.ToString("o"); dirty = true;
                     if (r == null) { if (manual) Status("Couldn't reach the update server - try again later."); return; }
                     if (!Updater.IsNewer(r)) { if (manual) Status("You have the newest version (v" + Program.Version + ")."); return; }
-                    pending = r; updateBtn.Content = "Update to v" + r.Version.ToString(2); updateBtn.Visibility = Visibility.Visible;
+                    pending = r; updateBtn.Content = "Update to v" + Updater.Ver(r.Version); updateBtn.Visibility = Visibility.Visible;
                     updateBtn.ToolTip = (r.Notes ?? "").Length > 600 ? r.Notes.Substring(0, 600) + "..." : r.Notes;
-                    Status("Hallow Mixer v" + r.Version.ToString(2) + " is out - click Update at the top (your settings are kept).");
-                    if (!IsVisible) ShowTrayTip("Hallow Mixer v" + r.Version.ToString(2) + " is out - open it to update.", false);
+                    Status("Hallow Mixer v" + Updater.Ver(r.Version) + " is out - click Update at the top (your settings are kept).");
+                    if (!IsVisible) ShowTrayTip("Hallow Mixer v" + Updater.Ver(r.Version) + " is out - open it to update.", false);
                 }));
             }) { IsBackground = true };
             th.Start();
@@ -1729,14 +1729,14 @@ namespace HallowMixer
         void InstallUpdate()
         {
             if (pending == null) return;
-            if (MessageBox.Show(this, "Install Hallow Mixer v" + pending.Version.ToString(2) + " now?\n\nIt downloads from GitHub, checks the file, and reopens by itself. Your levels and settings are kept.", "Update Hallow Mixer", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(this, "Install Hallow Mixer v" + Updater.Ver(pending.Version) + " now?\n\nIt downloads from GitHub, checks the file, and reopens by itself. Your levels and settings are kept.", "Update Hallow Mixer", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             updateBtn.IsEnabled = false; updateBtn.Content = "Updating...";
             var r = pending;
             var th = new Thread(() =>
             {
                 eng.S.Save();
                 var err = Updater.Install(r);
-                Dispatcher.BeginInvoke(new Action(() => { if (err != null) { Status(err); updateBtn.IsEnabled = true; updateBtn.Content = "Update to v" + r.Version.ToString(2); } else Status("Installing the update - Hallow Mixer reopens in a few seconds."); }));
+                Dispatcher.BeginInvoke(new Action(() => { if (err != null) { Status(err); updateBtn.IsEnabled = true; updateBtn.Content = "Update to v" + Updater.Ver(r.Version); } else Status("Installing the update - Hallow Mixer reopens in a few seconds."); }));
             }) { IsBackground = true };
             th.Start();
         }
