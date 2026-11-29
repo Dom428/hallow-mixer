@@ -13,6 +13,7 @@ namespace HallowMixer
     {
         // Newest first. One or two short lines per version.
         public static readonly Tuple<string, string[]>[] Notes = {
+            Tuple.Create("3.30.1", new[] { "Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > About" }),
             Tuple.Create("3.30", new[] { "A cleaner, calmer look matching Hallow Hub: EQ, Games, Apps and Stream are text tabs at the top, Mini mixer moved into the ... (More) menu, and the channels, app rows and buttons lose their outlines", "Slim scroll bars everywhere, quieter buttons, and the accent kept for the one thing to click" }),
             Tuple.Create("3.28", new[] { "Quick presets: Hallow Hub's menu ticks the preset you're using, and Hub, Remote or a Stream Deck can switch presets by name, number, next or previous", "The game's mic preset that's on right now is shared with the other Hallow apps" }),
             Tuple.Create("3.27", new[] { "Spotify ads are muted - on by default (Settings > Mute Spotify ads, or lower them to a level you pick). Spotify's card says \"Ad muted\" while one plays", "Only Spotify's own volume changes: nothing else, and Spotify itself isn't touched" }),

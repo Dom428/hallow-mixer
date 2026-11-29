@@ -22,14 +22,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Mixer")]
 [assembly: AssemblyProduct("Hallow Mixer")]
 [assembly: AssemblyDescription("Per-app volume mixer: game, chat, music, media")]
-[assembly: AssemblyVersion("3.30.0.0")]
-[assembly: AssemblyFileVersion("3.30.0.0")]
+[assembly: AssemblyVersion("3.30.1.0")]
+[assembly: AssemblyFileVersion("3.30.1.0")]
 
 namespace HallowMixer
 {
     public static class Program
     {
-        public const string Version = "3.30";
+        public const string Version = "3.30.1";
         public static List<CliCommand> StartupCommands = new List<CliCommand>();
         public static string HubApp = "Hub";
         public static string DataDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HallowMixer");
@@ -948,7 +948,16 @@ namespace HallowMixer
             };
             ur.Children.Add(checkNow); ur.Children.Add(exp); ur.Children.Add(imp);
             sp.Children.Add(ur);
-            sp.Children.Add(new TextBlock { Text = "Hallow Mixer v" + Program.Version, Foreground = Look.Muted, FontSize = 11, Margin = new Thickness(0, 12, 0, 0) });
+            // v3.30.1 About: the one place that names what powers Hallow Mixer (everyday screens say "the EQ engine")
+            sp.Children.Add(new TextBlock { Text = "About", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 14, 0, 4) });
+            sp.Children.Add(new TextBlock { Text = "Hallow Mixer v" + Program.Version + " - what powers it:", Foreground = Look.Muted, FontSize = 11, Margin = new Thickness(0, 0, 0, 2) });
+            foreach (var line in new[] {
+                "Volumes, outputs and mics: Windows' own audio controls (Core Audio); now playing from Windows media sessions.",
+                "EQ engine: Equalizer APO (free, open source - installed separately), with Hallow's own mic chain plugin (VST2) inside it.",
+                "Stream mix: OBS's WebSocket server, only when you connect it.",
+                "Updates: Hallow Mixer's GitHub releases, checked against their SHA-256.",
+                "Icons: Font Awesome Free by Fonticons, Inc. (CC BY 4.0 - FontAwesome-LICENSE.txt)." })
+                sp.Children.Add(new TextBlock { Text = "•  " + line, Foreground = Look.Muted, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 1, 0, 1) });
             b.Child = new ScrollViewer { Content = sp, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
             return b;
         }
@@ -1112,7 +1121,7 @@ namespace HallowMixer
             auto.Click += (s, e) => AutoMicLevel(auto);
             add(auto);
             var ready = new Button { Content = "Discord-ready", Style = (Style)FindResource("Ghost"), Foreground = Accent.Ink, FontWeight = FontWeights.SemiBold,
-                ToolTip = "One click: unmute, a good level that stays put, voice EQ and rumble cut (needs Equalizer APO for the EQ part)" };
+                ToolTip = "One click: unmute, a good level that stays put, voice EQ and rumble cut (the EQ part needs the EQ engine - see the EQ tab)" };
             ready.Click += (s, e) => DiscordReady();
             add(ready);
             nvBtn = new Button { Style = (Style)FindResource("Ghost"), Visibility = Visibility.Collapsed };
@@ -1700,14 +1709,14 @@ namespace HallowMixer
         Button updateBtn; GhRelease pending;
         void CheckForUpdate(bool manual)
         {
-            if (manual) Status("Checking GitHub for a newer Hallow Mixer...");
+            if (manual) Status("Checking for a newer Hallow Mixer...");
             var th = new Thread(() =>
             {
                 var r = Updater.Latest();
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
                     eng.S.LastUpdateCheck = DateTime.Now.ToString("o"); dirty = true;
-                    if (r == null) { if (manual) Status("Couldn't reach GitHub - try again later."); return; }
+                    if (r == null) { if (manual) Status("Couldn't reach the update server - try again later."); return; }
                     if (!Updater.IsNewer(r)) { if (manual) Status("You have the newest version (v" + Program.Version + ")."); return; }
                     pending = r; updateBtn.Content = "Update to v" + r.Version.ToString(2); updateBtn.Visibility = Visibility.Visible;
                     updateBtn.ToolTip = (r.Notes ?? "").Length > 600 ? r.Notes.Substring(0, 600) + "..." : r.Notes;
@@ -2295,7 +2304,7 @@ namespace HallowMixer
             if (micKeepSwitch != null) micKeepSwitch.IsChecked = true;
             done.Add("level held at " + eng.S.MicKeepLevel + "%");
             Eq.MakeDiscordReady(eng.S.Eq, id, name);
-            done.Add(Eq.Connected ? "voice EQ + rumble cut on" : "voice EQ + rumble cut saved (starts once Equalizer APO is connected)");
+            done.Add(Eq.Connected ? "voice EQ + rumble cut on" : "voice EQ + rumble cut saved (starts once the EQ engine is connected - EQ tab)");
             eng.S.Save(); LoadMic();
             if (eqWin != null && eqWin.IsLoaded) eqWin.Reload();
             var tip = BroadcastMic() == null && hasRtx == true ? " Noise removal: see below." : "";

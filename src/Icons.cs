@@ -26,7 +26,7 @@ namespace HallowMixer
             { "Shortcuts for Stream Deck...", "table-cells-large" }, { "Run setup again", "list-check" }, { "Forget saved game levels", "eraser" },
             { "Check for updates now", "arrows-rotate" }, { "Back up settings...", "floppy-disk" }, { "Restore settings...", "clock-rotate-left" },
             { "OK", "check" }, { "Cancel", "xmark" }, { "Updating...", "spinner" }, { "Connecting...", "spinner" },
-            { "Connect to Equalizer APO", "plug" }, { "Pick devices (Equalizer APO)", "headphones" }, { "EQ on", "power-off" }, { "On", "power-off" },
+            { "Connect to Equalizer APO", "plug" }, { "Pick devices", "headphones" }, { "EQ on", "power-off" }, { "On", "power-off" },
             { "Graphic EQ", "chart-simple" }, { "Parametric EQ", "wave-square" }, { "Reset", "arrow-rotate-left" },
             { "Remove band", "minus" }, { "Add band", "plus" }, { "Set up OBS for me", "wand-magic-sparkles" },
             { "All release notes", "arrow-up-right-from-square" }, { "Got it", "check" },

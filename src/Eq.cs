@@ -228,7 +228,7 @@ namespace HallowMixer
             var ab = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
             connectBtn = new Button { Content = "Connect to Equalizer APO", Style = (Style)FindResource("Accent"), Margin = new Thickness(0, 0, 8, 0) };
             connectBtn.Click += (o, e) => { if (Eq.Connect()) { Eq.Write(s.Eq); Status("Connected - your EQ now works."); } else Status("Not connected (the admin prompt was cancelled, or Equalizer APO isn't installed)."); RefreshApo(); };
-            configBtn = new Button { Content = "Pick devices (Equalizer APO)", Style = (Style)FindResource("Ghost"), ToolTip = "Opens Equalizer APO's Configurator - tick the devices EQ should work on, then restart the PC." };
+            configBtn = new Button { Content = "Pick devices", Style = (Style)FindResource("Ghost"), ToolTip = "Opens Equalizer APO's Configurator - tick the devices EQ should work on, then restart the PC." };
             configBtn.Click += (o, e) => { var c = Eq.Configurator; if (c != null) try { Process.Start(new ProcessStartInfo(c) { UseShellExecute = true, Verb = "runas" }); } catch { } };
             ab.Children.Add(connectBtn); ab.Children.Add(configBtn);
             sp.Children.Add(ab);
@@ -317,9 +317,9 @@ namespace HallowMixer
         void RefreshApo()
         {
             bool inst = Eq.Installed, conn = inst && Eq.Connected;
-            apoText.Text = !inst ? "EQ works through Equalizer APO (free, open source). It isn't installed yet - get it from equalizerapo.sourceforge.io, tick your headset and mic in its Configurator, restart, then come back here."
+            apoText.Text = !inst ? "EQ works through an EQ engine, Equalizer APO (free, open source). It isn't installed yet - get it from equalizerapo.sourceforge.io, tick your headset and mic in its Configurator, restart, then come back here."
                 : !conn ? "Equalizer APO is installed. Click Connect once (it asks for admin) so Hallow Mixer can control it - this also removes its demo settings."
-                : "Equalizer APO is connected. Only devices ticked in its Configurator get EQ - use Pick devices to add more (needs a restart).";
+                : "The EQ engine is connected. Only devices ticked in its Configurator get EQ - use Pick devices to add more (needs a restart).";
             connectBtn.Visibility = inst && !conn ? Visibility.Visible : Visibility.Collapsed;
             configBtn.Visibility = inst ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -373,7 +373,7 @@ namespace HallowMixer
                     b.Click += (o, e) =>
                     {
                         var cur = Cur(); cur.PBands = PEq.Copy(pb); cur.Preset = name; cur.On = true; Changed(); LoadDevice();
-                        Status(name + " on " + cur.Name + " - a starting point, drag the dots to taste." + (Eq.Connected ? "" : " Connect Equalizer APO above for it to take effect."));
+                        Status(name + " on " + cur.Name + " - a starting point, drag the dots to taste." + (Eq.Connected ? "" : " Connect the EQ engine above for it to take effect."));
                     };
                     presetRow.Children.Add(b);
                 }
@@ -393,7 +393,7 @@ namespace HallowMixer
                     var cur = Cur(); cur.Gains = (int[])gains.Clone(); cur.Preset = name;
                     if (cur.Capture && name == "Discord-ready") cur.LowCut = 80; else if (cur.Capture && name == "Flat") cur.LowCut = 0;
                     cur.On = name != "Flat" || cur.LowCut > 0; Changed(); LoadDevice();
-                    Status(name + " on " + cur.Name + (Eq.Connected ? "." : " - connect Equalizer APO above for it to take effect."));
+                    Status(name + " on " + cur.Name + (Eq.Connected ? "." : " - connect the EQ engine above for it to take effect."));
                 };
                 presetRow.Children.Add(b);
             }
@@ -423,7 +423,7 @@ namespace HallowMixer
                 {
                     var cur = Cur(); if (cur == null) return;
                     EqFiles.ApplyTo(preset, cur); Changed(); LoadDevice();
-                    Status(preset.Name + " on " + cur.Name + (Eq.Connected ? "." : " - connect Equalizer APO above for it to take effect."));
+                    Status(preset.Name + " on " + cur.Name + (Eq.Connected ? "." : " - connect the EQ engine above for it to take effect."));
                 });
                 b.Style = (Style)FindResource(st.Preset == p.Name ? "PickOn" : "Pick"); b.Margin = new Thickness(0, 0, 6, 6);
                 var cm = new ContextMenu();
@@ -478,7 +478,7 @@ namespace HallowMixer
             EqFiles.ApplyTo(p, cur);
             s.MyEq.RemoveAll(x => x.Capture == p.Capture && string.Equals(x.Name, p.Name, StringComparison.OrdinalIgnoreCase));
             s.MyEq.Add(p); s.Save(); Changed(); LoadDevice();
-            Status(p.Name + " is on " + cur.Name + " and saved under Mine" + (p.Param ? " (parametric, " + p.PBands.Count + " bands; the preamp is set for you)" : "") + "." + (note != null ? " " + note : "") + (Eq.Connected ? "" : " Connect Equalizer APO above for it to take effect."));
+            Status(p.Name + " is on " + cur.Name + " and saved under Mine" + (p.Param ? " (parametric, " + p.PBands.Count + " bands; the preamp is set for you)" : "") + "." + (note != null ? " " + note : "") + (Eq.Connected ? "" : " Connect the EQ engine above for it to take effect."));
         }
         void Export(EqUserPreset p)
         {
@@ -512,7 +512,7 @@ namespace HallowMixer
                 if (chainOn.IsChecked == true && c.Preset == "Off") st.Chain = MicChain.Make("Light");   // first time: a gentle start
                 else c.On = chainOn.IsChecked == true;                                                    // keeps your settings for next time
                 Changed(); LoadChain(st);
-                Status(st.Chain.On ? "Mic chain on (" + st.Chain.Preset + ")" + (Eq.Connected ? "." : " - connect Equalizer APO above for it to take effect.") : "Mic chain off.");
+                Status(st.Chain.On ? "Mic chain on (" + st.Chain.Preset + ")" + (Eq.Connected ? "." : " - connect the EQ engine above for it to take effect.") : "Mic chain off.");
             };
             DockPanel.SetDock(chainOn, Dock.Left); top.Children.Add(chainOn);
             top.Children.Add(new TextBlock { Text = "gate  >  compressor  >  limiter, after the EQ", Foreground = Look.Muted, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) });
@@ -527,7 +527,7 @@ namespace HallowMixer
                 {
                     var st = Cur(); if (st == null) return;
                     st.Chain = MicChain.Make(name); Changed(); LoadChain(st);
-                    Status(name == "Off" ? "Mic chain off." : name + " mic chain on " + st.Name + (Eq.Connected ? "." : " - connect Equalizer APO above for it to take effect."));
+                    Status(name == "Off" ? "Mic chain off." : name + " mic chain on " + st.Name + (Eq.Connected ? "." : " - connect the EQ engine above for it to take effect."));
                 };
                 chainPresets.Children.Add(b);
             }

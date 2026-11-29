@@ -137,7 +137,7 @@ namespace HallowMixer
             var names = new List<string> { NormalMic }; names.AddRange(Engine.MicPresetNames());
             string curMic; if (!eng.S.GameMic.TryGetValue(key, out curMic) || !names.Contains(curMic)) curMic = NormalMic;
             var box = new ComboBox { Style = (Style)FindResource("Combo"), Width = 220, ItemsSource = names, SelectedItem = curMic, HorizontalAlignment = HorizontalAlignment.Left,
-                ToolTip = "A mic EQ preset while " + name + " runs - your own mic EQ comes back when it closes (needs Equalizer APO on your mic)" };
+                ToolTip = "A mic EQ preset while " + name + " runs - your own mic EQ comes back when it closes (needs the EQ engine on your mic - see the EQ tab)" };
             System.Windows.Automation.AutomationProperties.SetName(box, name + " mic preset");
             DockPanel.SetDock(box, Dock.Left); micRow.Children.Add(box);
             var micHint = new TextBlock { Foreground = Look.Muted, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis,

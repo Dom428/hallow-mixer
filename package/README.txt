@@ -66,6 +66,7 @@ WHAT IT DOES
 - Why the volume changed (3.29): a Why? button by the status line lists what Mixer turned down by itself and which setting did it (Chat ducking, Smart Volume, background apps, game levels, quiet hours, Spotify ads).
   (HallowMixer.exe --cmd "preset next", or a name / number / prev).
 - A cleaner, calmer look matching Hallow Hub (3.30): EQ, Games, Apps and Stream are text tabs at the top, Mini mixer is in the ... (More) menu, no outlines on the channels and app rows, slim scroll bars.
+- Cleaner wording (3.30.1): Hallow's own names on everyday screens; the parts that power it are listed under Settings > About
 - Now playing: the song or video that's playing appears as a small card in its channel (Spotify in Music, and in Mini) with play/pause and skip.
 - Share: Hallow Toolkit's "Export my setup" includes your mixer presets, app choices and EQ; "Import a setup" brings a friend's in.
 - Phone: Hallow Toolkit's phone dashboard shows Mixer controls while Hallow Mixer runs (turn it off in Settings if you like).
