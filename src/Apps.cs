@@ -105,7 +105,7 @@ namespace HallowMixer
             System.Windows.Automation.AutomationProperties.SetName(forget, "Forget " + name);
             forget.Click += (s, e) =>
             {
-                if (MessageBox.Show(this, "Forget " + name + "'s channel, levels, output and rules?", "Hallow Mixer", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                if (!HallowDialog.Confirm(this, "Forget " + name + "'s channel, levels, output and rules?", "It goes back to automatic.", "Forget", "Cancel", true)) return;
                 eng.ForgetApp(key); added.Remove(key); changed(); Fill();
             };
             DockPanel.SetDock(forget, Dock.Right); top.Children.Add(forget);

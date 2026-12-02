@@ -22,14 +22,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Mixer")]
 [assembly: AssemblyProduct("Hallow Mixer")]
 [assembly: AssemblyDescription("Per-app volume mixer: game, chat, music, media")]
-[assembly: AssemblyVersion("3.30.2.0")]
-[assembly: AssemblyFileVersion("3.30.2.0")]
+[assembly: AssemblyVersion("3.30.3.0")]
+[assembly: AssemblyFileVersion("3.30.3.0")]
 
 namespace HallowMixer
 {
     public static class Program
     {
-        public const string Version = "3.30.2";
+        public const string Version = "3.30.3";
         public static List<CliCommand> StartupCommands = new List<CliCommand>();
         public static string HubApp = "Hub";
         public static string DataDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HallowMixer");
@@ -59,7 +59,7 @@ namespace HallowMixer
             if (snapI >= 0 && snapI + 1 < args.Length) { RunSnap(args[snapI + 1]); return; }
             List<CliCommand> cmds;
             try { cmds = Cli.Parse(args); }
-            catch (ArgumentException ex) { MessageBox.Show(ex.Message, "Hallow Mixer", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+            catch (ArgumentException ex) { EarlyNote("Hallow Mixer didn't understand that command", ex.Message); return; }
             bool created;
             var mutex = new Mutex(true, @"Local\HallowMixer", out created);
             var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\HallowMixerShow");
@@ -67,7 +67,7 @@ namespace HallowMixer
             {
                 // already running: send it the commands (Stream Deck, shortcuts), or just bring it to the front
                 if (cmds.Count > 0 && Cli.Send(cmds)) return;
-                if (cmds.Count > 0) MessageBox.Show("Hallow Mixer is running but didn't take the command. Turn on Settings > \"Let Hallow Toolkit and its phone dashboard control the mixer\" - shortcuts use the same local connection.", "Hallow Mixer");
+                if (cmds.Count > 0) EarlyNote("Hallow Mixer didn't take the command", "It's running, but its local connection is off. Turn on Settings > \"Let Hallow Toolkit and its phone dashboard control the mixer\" - shortcuts use the same local connection.");
                 showEvent.Set(); return;
             }
             StartupCommands = cmds;
@@ -81,6 +81,20 @@ namespace HallowMixer
             t.Start();
             app.Run();
             GC.KeepAlive(mutex);
+        }
+        // v3.30.3: a note before any window exists (a shortcut's command) - Hallow Mixer's own dialog, in its look, on its own
+        static void EarlyNote(string title, string text)
+        {
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            try
+            {
+                Accent.Install(app);
+                using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("HallowMixer.Theme.xaml"))
+                    app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Load(s));
+                Look.Install(app, null);
+            }
+            catch { }   // the dialog has its own dark colours to fall back on
+            HallowDialog.Info(null, title, text);
         }
         static void RunSnap(string dir)
         {
@@ -504,6 +518,9 @@ namespace HallowMixer
                 catch (Exception ex) { log.AppendLine(ex.ToString()); }
                 File.WriteAllText(System.IO.Path.Combine(dir, "live.txt"), log.ToString());
             }
+            // v3.30.3: Hallow Mixer's own dialog in place of the Windows message boxes - checks and pictures (made-up questions; real flows answered safely)
+            try { File.WriteAllText(System.IO.Path.Combine(dir, "dialogs-checks.txt"), DialogChecks(dir)); }
+            catch (Exception ex) { File.WriteAllText(System.IO.Path.Combine(dir, "dialogs.err.txt"), ex.ToString()); }
             try { tray.Dispose(); } catch { }
         }
 
@@ -758,7 +775,7 @@ namespace HallowMixer
             {
                 var cur = eng.S.ProfileName; var others = Profiles.List(cur).Where(x => !string.Equals(x, cur, StringComparison.OrdinalIgnoreCase)).ToList();
                 if (others.Count == 0) return;
-                if (MessageBox.Show(this, "Delete the \"" + cur + "\" profile and switch to \"" + others[0] + "\"?\n\nIts levels, presets, app choices and EQ are deleted (this can't be undone).", "Hallow Mixer", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+                if (!HallowDialog.Confirm(this, "Delete the \"" + cur + "\" profile and switch to \"" + others[0] + "\"?", "Its levels, presets, app choices and EQ are deleted - this can't be undone.", "Delete for good", "Cancel", true)) return;
                 try { File.Copy(System.IO.Path.Combine(Profiles.Dir, others[0] + ".json"), Settings.FilePathPublic, true); Profiles.Delete(cur); Restart(); }
                 catch (Exception ex) { Status("Couldn't delete the profile: " + ex.Message); }
             };
@@ -1729,7 +1746,7 @@ namespace HallowMixer
         void InstallUpdate()
         {
             if (pending == null) return;
-            if (MessageBox.Show(this, "Install Hallow Mixer v" + Updater.Ver(pending.Version) + " now?\n\nIt downloads from GitHub, checks the file, and reopens by itself. Your levels and settings are kept.", "Update Hallow Mixer", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (!HallowDialog.Confirm(this, "Install Hallow Mixer v" + Updater.Ver(pending.Version) + " now?", "It downloads from GitHub, checks the file, and reopens by itself. Your levels and settings are kept.", "Install update", "Not now", false)) return;
             updateBtn.IsEnabled = false; updateBtn.Content = "Updating...";
             var r = pending;
             var th = new Thread(() =>

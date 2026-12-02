@@ -68,6 +68,7 @@ WHAT IT DOES
 - A cleaner, calmer look matching Hallow Hub (3.30): EQ, Games, Apps and Stream are text tabs at the top, Mini mixer is in the ... (More) menu, no outlines on the channels and app rows, slim scroll bars.
 - Cleaner wording (3.30.1): Hallow's own names on everyday screens; the parts that power it are listed under Settings > About
 - Update prompts show the full version number, e.g. v1.4.1 (3.30.2).
+- Hallow Mixer's own dialogs (3.30.3): "Delete this profile?", "Forget this app?" and the update question open in Mixer's own look instead of a plain Windows box. The buttons say what they do, the risky one is red, Enter picks the safe choice and Esc steps back.
 - Now playing: the song or video that's playing appears as a small card in its channel (Spotify in Music, and in Mini) with play/pause and skip.
 - Share: Hallow Toolkit's "Export my setup" includes your mixer presets, app choices and EQ; "Import a setup" brings a friend's in.
 - Phone: Hallow Toolkit's phone dashboard shows Mixer controls while Hallow Mixer runs (turn it off in Settings if you like).

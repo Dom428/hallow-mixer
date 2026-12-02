@@ -81,7 +81,7 @@ namespace HallowMixer
             btns.Children.Add(Btn("Use my current levels", "Save the mixer's current levels as " + name + "'s levels", () => { eng.SetGameLevels(key, eng.CurrentLevels(name)); changed(); Fill(); }));
             btns.Children.Add(Btn("Forget", "Forget " + name + "'s levels and EQ - it starts fresh next time", () =>
             {
-                if (MessageBox.Show(this, "Forget " + name + "'s saved levels and EQ?", "Hallow Mixer", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                if (!HallowDialog.Confirm(this, "Forget " + name + "'s saved levels and EQ?", "It starts fresh the next time you play it.", "Forget", "Cancel", true)) return;
                 eng.ForgetGame(key, true, true); eng.SetGameMic(key, null); eng.SetGameChain(key, null); changed(); Fill();
             }));
             top.Children.Add(btns);

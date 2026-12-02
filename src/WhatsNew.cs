@@ -13,6 +13,7 @@ namespace HallowMixer
     {
         // Newest first. One or two short lines per version.
         public static readonly Tuple<string, string[]>[] Notes = {
+            Tuple.Create("3.30.3", new[] { "Questions (delete a profile, forget an app or a game, install an update) open in Hallow Mixer's own dialog instead of a plain Windows box - buttons that say what they do, the safe choice ready for Enter, Esc to step back" }),
             Tuple.Create("3.30.2", new[] { "Update prompts show the full version number (e.g. v1.4.1)" }),
             Tuple.Create("3.30.1", new[] { "Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > About" }),
             Tuple.Create("3.30", new[] { "A cleaner, calmer look matching Hallow Hub: EQ, Games, Apps and Stream are text tabs at the top, Mini mixer moved into the ... (More) menu, and the channels, app rows and buttons lose their outlines", "Slim scroll bars everywhere, quieter buttons, and the accent kept for the one thing to click" }),
