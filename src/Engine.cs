@@ -141,6 +141,11 @@ namespace HallowMixer
         [DataMember] public Dictionary<string, int> StreamLevel = new Dictionary<string, int>();                    // channel -> 0..100 on stream
         [DataMember] public List<string> StreamOff = new List<string>();                                             // channels kept off stream
         [DataMember] public Dictionary<string, string> ScenePresets = new Dictionary<string, string>();             // OBS scene -> preset name
+        // v3.31 - quick controls
+        [DataMember] public bool MicSounds = true;         // a short sound when the mic mutes / unmutes (hotkey, tray, phone, the Mic strip - not push-to-talk)
+        [DataMember] public int PttTailMs = 250;           // push-to-talk release delay, 0..1000 ms
+        [DataMember] public bool Hushed;                   // Ctrl+Alt+H: everything but Chat is muted
+        [DataMember] public List<string> HushMuted = new List<string>();   // the channels Hush muted (only these come back)
 
         // The JSON reader skips field initialisers, so set the defaults here (values in the file then override them).
         [OnDeserializing] void Defaults(StreamingContext c)
@@ -152,6 +157,7 @@ namespace HallowMixer
             MutedApps = new List<string>(); GameLevels = new Dictionary<string, Preset>(); GameMic = new Dictionary<string, string>(); GameChain = new Dictionary<string, string>(); GameMicDevice = "";
             AppChannel = new Dictionary<string, string>(); AppVolume = new Dictionary<string, int>();
             AppStart = new Dictionary<string, int>(); AppNames = new Dictionary<string, string>();
+            MicSounds = true; PttTailMs = MicKeys.DefaultTail; HushMuted = new List<string>();   // v3.31
         }
 
         static string Dir { get { return Program.DataDir; } }
@@ -199,6 +205,8 @@ namespace HallowMixer
             if (s.ObsPort <= 0) s.ObsPort = 4455;
             if (s.DuckAmount <= 0 || s.DuckAmount > 100) s.DuckAmount = 50;
             if (s.AdLevel < 0 || s.AdLevel > 50) s.AdLevel = 10;
+            if (s.HushMuted == null) s.HushMuted = new List<string>();   // v3.31
+            s.PttTailMs = MicKeys.Tail(s.PttTailMs);
             foreach (var c in Engine.ChannelIds) if (!s.Channels.Any(x => x.Id == c)) s.Channels.Add(new ChannelState { Id = c });
             return s;
         }

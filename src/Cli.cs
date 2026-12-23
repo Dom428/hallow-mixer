@@ -1,7 +1,7 @@
 // Hallow Mixer - command line, for Stream Deck ("Open" action), AutoHotkey, desktop shortcuts and scripts.
 //   HallowMixer.exe --preset Gaming            --mute-mic | --unmute-mic | --toggle-mic
 //   HallowMixer.exe --channel game 60          --channel chat +10        --mute music | --unmute music | --toggle-mute music
-//   HallowMixer.exe --media playpause|next|prev
+//   HallowMixer.exe --media playpause|next|prev          --hush | --hush-on | --hush-off (3.31)
 // If Hallow Mixer is already running, the commands go to it through its local API (this PC only, with its key);
 // otherwise it starts and runs them.
 using System;
@@ -39,6 +39,9 @@ namespace HallowMixer
                     case "--mute-mic": C("/mic").Query["mute"] = "1"; break;
                     case "--unmute-mic": C("/mic").Query["mute"] = "0"; break;
                     case "--toggle-mic": C("/mic").Query["mute"] = "toggle"; break;
+                    case "--hush": C("/hush").Query["on"] = "toggle"; break;   // v3.31 everything but Chat quiet / back
+                    case "--hush-on": C("/hush").Query["on"] = "1"; break;
+                    case "--hush-off": C("/hush").Query["on"] = "0"; break;
                     case "--channel":
                     {
                         var ch = Ch(next()); if (ch == null) throw new ArgumentException("--channel: use game, chat, music, media or system");

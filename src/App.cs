@@ -22,14 +22,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Mixer")]
 [assembly: AssemblyProduct("Hallow Mixer")]
 [assembly: AssemblyDescription("Per-app volume mixer: game, chat, music, media")]
-[assembly: AssemblyVersion("3.30.3.0")]
-[assembly: AssemblyFileVersion("3.30.3.0")]
+[assembly: AssemblyVersion("3.31.0.0")]
+[assembly: AssemblyFileVersion("3.31.0.0")]
 
 namespace HallowMixer
 {
     public static class Program
     {
-        public const string Version = "3.30.3";
+        public const string Version = "3.31";
         public static List<CliCommand> StartupCommands = new List<CliCommand>();
         public static string HubApp = "Hub";
         public static string DataDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HallowMixer");
@@ -240,12 +240,12 @@ namespace HallowMixer
                 return;
             }
             var mode = eng.S.MicMode ?? "off";
-            if (mode == "off") { if (pttActive) { pttActive = false; SetMicMute(false); } return; }
+            if (mode == "off") { if (pttActive) { pttActive = false; SetMicMute(false, false); } return; }
             pttActive = true;
             bool held = (GetAsyncKeyState(eng.S.PttKey) & 0x8000) != 0;
-            if (held) pttRelease = DateTime.UtcNow.AddMilliseconds(250);   // small tail so your last word isn't cut off
-            bool wantMute = mode == "ptt" ? DateTime.UtcNow >= pttRelease : held;
-            if (wantMute != (mic.Mute.IsChecked == true)) SetMicMute(wantMute);
+            // v3.31 the tail after you let go (so your last word isn't cut off) is yours to pick: Settings > Mic > Release delay
+            bool wantMute = MicKeys.WantMute(mode, held, DateTime.UtcNow, ref pttRelease, eng.S.PttTailMs);
+            if (wantMute != (mic.Mute.IsChecked == true)) SetMicMute(wantMute, false);   // no mute sound for push-to-talk
         }
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
 
@@ -292,6 +292,7 @@ namespace HallowMixer
             try { Icon = BitmapFromIcon(); } catch { }
             Content = Build();
             SourceInitialized += (s, e) => OnHandle();
+            HookQuickKeys();   // v3.31 F1 = keyboard shortcuts
             Closing += (s, e) => { if (!exiting) { e.Cancel = true; HideToTray(); } };
             // remember size and place (only if it's still on a screen)
             var vs = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
@@ -521,6 +522,9 @@ namespace HallowMixer
             // v3.30.3: Hallow Mixer's own dialog in place of the Windows message boxes - checks and pictures (made-up questions; real flows answered safely)
             try { File.WriteAllText(System.IO.Path.Combine(dir, "dialogs-checks.txt"), DialogChecks(dir)); }
             catch (Exception ex) { File.WriteAllText(System.IO.Path.Combine(dir, "dialogs.err.txt"), ex.ToString()); }
+            // v3.31 quick controls: hush, mic mute sound, push-to-talk delay, pipe lines, shortcuts sheet - checks and pictures (made-up data)
+            try { File.WriteAllText(System.IO.Path.Combine(dir, "quick-checks.txt"), QuickChecks(dir)); }
+            catch (Exception ex) { File.WriteAllText(System.IO.Path.Combine(dir, "quick.err.txt"), ex.ToString()); }
             try { tray.Dispose(); } catch { }
         }
 
@@ -689,6 +693,7 @@ namespace HallowMixer
             micNoticeText = new TextBlock();
             micNotice = Notice("microphone-slash", "#F05A8C", micNoticeText, un);
             sp.Children.Add(micNotice);
+            sp.Children.Add(BuildHushNotice());   // v3.31
             return sp;
         }
         // Every 2 s and after mic changes. Also keeps the Mic strip's button in step when Windows (or another app) mutes the mic.
@@ -741,6 +746,8 @@ namespace HallowMixer
             };
             mi(mini != null && mini.IsVisible ? "Close the mini mixer" : "Mini mixer (small, always on top)", "window-restore", ToggleMini);
             mi("Why did the volume change?", "circle-info", ShowWhy);
+            mi(eng.S.Hushed ? "Bring sound back (Hush off)   Ctrl+Alt+H" : "Hush everything but Chat   Ctrl+Alt+H", "volume-xmark", ToggleHush);   // v3.31
+            mi("Keyboard shortcuts   F1", "keyboard", ShowShortcuts);
             m.Items.Add(new Separator { Style = (Style)FindResource(MenuItem.SeparatorStyleKey) });
             mi("Settings", "gear", () => gearBtn.IsChecked = true);
             return m;
@@ -854,13 +861,14 @@ namespace HallowMixer
             mode.ItemsSource = new[] { "Always on", "Push to talk", "Push to mute" };
             mode.SelectedIndex = eng.S.MicMode == "ptt" ? 1 : eng.S.MicMode == "ptm" ? 2 : 0;
             mode.SelectionChanged += (s, e) => { eng.S.MicMode = mode.SelectedIndex == 1 ? "ptt" : mode.SelectedIndex == 2 ? "ptm" : "off"; eng.S.Save();
-                Status(mode.SelectedIndex == 1 ? "Push to talk: your mic is muted until you hold " + KeyName(eng.S.PttKey) + "." : mode.SelectedIndex == 2 ? "Push to mute: hold " + KeyName(eng.S.PttKey) + " to mute your mic." : "Mic always on."); };
+                Status(mode.SelectedIndex == 1 ? "Push to talk: your mic is muted until you hold " + KeyName(eng.S.PttKey) + "." : mode.SelectedIndex == 2 ? "Push to mute: hold " + KeyName(eng.S.PttKey) + " to mute your mic." : "Mic always on."); if (pttDelayRow != null) pttDelayRow(); };
             pttKeyText = new TextBlock { Text = KeyName(eng.S.PttKey), Foreground = Look.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 8, 0), TextTrimming = TextTrimming.CharacterEllipsis };
             pttKeyBtn = new Button { Content = "Change", Style = (Style)FindResource("Btn"), ToolTip = "Then press the key or mouse button you want (Esc = cancel)" };
             pttKeyBtn.Click += (s, e) => { captureKey = 0; pttKeyBtn.Content = "Press a key..."; Dispatcher.BeginInvoke(new Action(() => { captureKey = 1; }), DispatcherPriority.Background); };
             DockPanel.SetDock(pml, Dock.Left); DockPanel.SetDock(mode, Dock.Left); DockPanel.SetDock(pttKeyBtn, Dock.Right);
             pm.Children.Add(pml); pm.Children.Add(mode); pm.Children.Add(pttKeyBtn); pm.Children.Add(pttKeyText);
             sp.Children.Add(pm);
+            sp.Children.Add(BuildQuickMicSettings());   // v3.31 release delay + mute sound
             sw("Tell me when I talk while my mic is muted (pop-up on screen)", eng.S.MutedWarn, v => eng.S.MutedWarn = v);
             // v3.18 sidetone
             sw("Sidetone: hear your own mic in your headset", eng.S.SidetoneOn, v => { eng.S.SidetoneOn = v; UpdateSidetone(true); });
@@ -2008,6 +2016,12 @@ namespace HallowMixer
                 if (st == null || !st.StartsWith("{")) return "error busy, try again";
                 return "ok " + StatusJson(st);
             }
+            if (PipeCommands.Verbs.Contains(cmd))   // v3.31 mute / unmute / level / mic / hush
+            {
+                var arg = line.Length > cmd.Length ? line.Substring(cmd.Length).Trim() : "";
+                try { var r = Dispatcher.Invoke(new Func<string>(() => exiting ? "error Hallow Mixer is closing" : FamilyControl(cmd, arg)), TimeSpan.FromSeconds(5)) as string; return r ?? "error busy, try again"; }
+                catch (Exception ex) { return "error " + ex.Message; }
+            }
             if (cmd == "why") return "ok " + new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "changes", AutoLog.Json(60) } });   // v3.29: what changed the volume by itself
             if (cmd == "open" || cmd == "menu" || cmd == "invoke" || cmd == "quit" || cmd == "preset")
             {
@@ -2098,6 +2112,7 @@ namespace HallowMixer
                 var items = new List<Dictionary<string, object>>();
                 Action<string, string, object> add = (id, label, chk) => { var d = new Dictionary<string, object> { { "id", id } }; if (label != null) d["label"] = label; if (chk != null) d["checked"] = chk; items.Add(d); };
                 add("mic", "Mute mic   Ctrl+Alt+M", mic.Mute.IsChecked == true);
+                add("hush", "Hush everything but Chat   Ctrl+Alt+H", eng.S.Hushed);   // v3.31
                 add("-", null, null);
                 var profiles = Profiles.List(eng.S.ProfileName);
                 string nextProfile = null;
@@ -2113,6 +2128,7 @@ namespace HallowMixer
             // invoke <id>
             if (arg == "mic") { SetMicMute(!(mic.Mute.IsChecked == true)); return "ok"; }
             if (arg == "mini") { ToggleMini(); return "ok"; }
+            if (arg == "hush") { ToggleHush(); return "ok"; }   // v3.31
             if (arg == "eq") { ShowFromTray(); OpenEq(); return "ok"; }
             int pi;
             if (arg.StartsWith("preset:") && int.TryParse(arg.Substring(7), out pi))
@@ -2174,6 +2190,8 @@ namespace HallowMixer
                 { "nowPlaying", NowState() }, { "profile", eng.S.ProfileName }, { "profiles", Profiles.List(eng.S.ProfileName).ToArray() }, { "apps", AppApi.List(eng) },
                 { "gameMic", eng.GameMicPreset }, { "gameMicChain", eng.GameMicChain } };   // v3.28 the game's mic preset / chain on the mic right now (null = your own)
             AdWatch.AddStatus(d, eng, adWatch, DateTime.Now);   // v3.27 spotifyAdMuted, adsMutedToday (counts only)
+            d["hushed"] = eng.S.Hushed; d["hushedChannels"] = eng.S.HushMuted.ToArray();   // v3.31 (additive)
+            d["micSounds"] = eng.S.MicSounds; d["pttDelayMs"] = eng.S.PttTailMs; d["hotkeysOff"] = KeysOff().ToArray();
             return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(d);
         }
         object NowState()
@@ -2195,6 +2213,7 @@ namespace HallowMixer
         // Commands: /set?ch=game&v=60 (or &d=-10), /mute?ch=game&m=toggle|1|0, /mic?mute=toggle|1|0, /preset?name=Chill
         string ApiDo(string path, Dictionary<string, string> q)
         {
+            if (path == "/hush") return ApiHush(q);   // v3.31 /hush?on=1|0|toggle
             string ch; q.TryGetValue("ch", out ch);
             if ((path == "/set" || path == "/mute") && (ch == null || !Engine.ChannelIds.Contains(ch))) return "unknown channel";
             switch (path)
@@ -2329,9 +2348,13 @@ namespace HallowMixer
             if (eng.S.Overlay) osd.Flash("Mic is Discord-ready", -1);
         }
 
-        void SetMicMute(bool m)
+        void SetMicMute(bool m) { SetMicMute(m, true); }
+        // v3.31 cue: a short falling (muted) / rising (back on) sound, like Discord's - only when the mute really changes
+        void SetMicMute(bool m, bool cue)
         {
             var id = CoreAudio.DefaultId(1); if (id == null) return;
+            bool was = CoreAudio.GetMute(id);
+            if (MicCue.Wanted(cue, eng.S.MicSounds, was, m)) MicCue.Play(m);
             CoreAudio.SetMute(id, m); mic.Mute.IsChecked = m; mic.Mute.Content = m ? "Mic muted" : "Mute mic";
             if (trayMicMute != null) trayMicMute.Checked = m;
             mutedHere = m; UpdateNotices();
@@ -2352,6 +2375,8 @@ namespace HallowMixer
             if (!RegisterHotKey(h, 4, 0x4003, 0x26)) bad.Add("Ctrl+Alt+Up");
             if (!RegisterHotKey(h, 5, 0x4003, 0x28)) bad.Add("Ctrl+Alt+Down");
             if (eng.S.OutputKey) { if (TypesSomething(0x4F)) bad.Add("Ctrl+Alt+O (types a character on your keyboard)"); else if (!RegisterHotKey(h, 6, 0x4003, 0x4F)) bad.Add("Ctrl+Alt+O"); }   // v3.20 next output
+            if (TypesSomething(0x48)) bad.Add("Ctrl+Alt+H (types a character on your keyboard)"); else if (!RegisterHotKey(h, 7, 0x4003, 0x48)) bad.Add("Ctrl+Alt+H");   // v3.31 hush
+            keysTaken = bad.Select(x => x.Split(' ')[0]).ToList();   // v3.31 for the shortcuts sheet and status
             if (bad.Count > 0) Status("Another app already uses " + string.Join(", ", bad) + " - those hotkeys are off.");
             if (eng.S.PresetKeys) RegisterPresetKeys(true);
         }
@@ -2367,6 +2392,8 @@ namespace HallowMixer
             int n = ToUnicodeEx(vk, 0, st, sb, sb.Capacity, 4, GetKeyboardLayout(0));   // flag 4: don't change the keyboard state
             return n != 0;
         }
+        List<string> keysTaken = new List<string>();   // v3.31 hotkeys Windows wouldn't give us (plain names, e.g. "Ctrl+Alt+M")
+        public List<string> KeysOff() { return keysTaken.Concat(PresetKeysSkipped.Select(x => x.Split(' ')[0])).Distinct().ToList(); }
         public List<string> PresetKeysSkipped = new List<string>();
         void RegisterPresetKeys(bool on)
         {
@@ -2403,6 +2430,7 @@ namespace HallowMixer
             }
             else if (id == 3) { SetMicMute(!(mic.Mute.IsChecked == true)); Notice(mic.Mute.IsChecked == true ? "Mic muted" : "Mic on", -1); }
             else if (id == 4 || id == 5) FrontAppVolume(id == 4 ? 5 : -5);
+            else if (id == 7) ToggleHush();   // v3.31
             else if (id == 6) { var n = Engine.NextOutput(CoreAudio.Devices(0), CoreAudio.DefaultId(0)); if (n == null) Notice("Only one output", -1); else UseOutput(n); }
             else if (id >= 10 && id <= 19) PresetHotkey(id - 10);
             handled = true; return IntPtr.Zero;
@@ -2495,6 +2523,7 @@ namespace HallowMixer
             var miniItem = new WF.ToolStripMenuItem("Mini mixer (always on top)"); miniItem.Click += (s, e) => ToggleMini(); menu.Items.Add(miniItem);
             var center = new WF.ToolStripMenuItem("Balance game / chat"); center.Click += (s, e) => { balance.Value = 0; }; menu.Items.Add(center);
             trayMicMute = new WF.ToolStripMenuItem("Mute mic   Ctrl+Alt+M"); trayMicMute.Click += (s, e) => SetMicMute(!(mic.Mute.IsChecked == true)); menu.Items.Add(trayMicMute);
+            trayHush = new WF.ToolStripMenuItem("Hush everything but Chat   Ctrl+Alt+H") { Checked = eng.S.Hushed }; trayHush.Click += (s, e) => ToggleHush(); menu.Items.Add(trayHush);   // v3.31
             menu.Items.Add(new WF.ToolStripSeparator());
             trayStartup = new WF.ToolStripMenuItem("Start with Windows") { Checked = StartsWithWindows() };
             trayStartup.Click += (s, e) => { SetStartWithWindows(!trayStartup.Checked); trayStartup.Checked = StartsWithWindows(); if (!trayStartup.Checked) { eng.S.StartNoticeOff = true; dirty = true; } UpdateNotices(); RebuildSettings(); };
@@ -2522,6 +2551,7 @@ namespace HallowMixer
         // hotkey feedback: on-screen pop-up (works over borderless games), or a tray balloon if pop-ups are off
         void Notice(string text, double bar)
         {
+            if (Snap.On) return;   // v3.31: snapshots and their checks never put a pop-up on screen
             if (IsVisible && IsActive) return;
             if (eng.S.Overlay) osd.Flash(text, bar); else ShowTrayTip(text, true);
         }

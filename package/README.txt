@@ -69,6 +69,11 @@ WHAT IT DOES
 - Cleaner wording (3.30.1): Hallow's own names on everyday screens; the parts that power it are listed under Settings > About
 - Update prompts show the full version number, e.g. v1.4.1 (3.30.2).
 - Hallow Mixer's own dialogs (3.30.3): "Delete this profile?", "Forget this app?" and the update question open in Mixer's own look instead of a plain Windows box. The buttons say what they do, the risky one is red, Enter picks the safe choice and Esc steps back.
+- Quick controls (3.31): Ctrl+Alt+H hushes everything but Chat (the doorbell, someone talking to you, a BRB on stream) -
+  press it again and only what Hush muted comes back. Also in the tray menu, the ... (More) menu and HallowMixer.exe --hush.
+  A short sound plays when your mic mutes or unmutes (like Discord's; not for push-to-talk) - Settings > Mic to turn it off.
+  Settings > Mic > Release delay: how long push-to-talk stays on after you let go (0-1000 ms, 250 by default).
+  F1 (or ... > Keyboard shortcuts) lists every hotkey and says which ones another app took.
 - Now playing: the song or video that's playing appears as a small card in its channel (Spotify in Music, and in Mini) with play/pause and skip.
 - Share: Hallow Toolkit's "Export my setup" includes your mixer presets, app choices and EQ; "Import a setup" brings a friend's in.
 - Phone: Hallow Toolkit's phone dashboard shows Mixer controls while Hallow Mixer runs (turn it off in Settings if you like).
