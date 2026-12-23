@@ -116,19 +116,31 @@ namespace HallowMixer
             {
                 var before = eng.S.Channels.ToDictionary(c => c.Id, c => c.Muted);
                 var volBefore = eng.Chan("game").Volume;
-                eng.Chan("music").Muted = true; LoadValues();   // as if you'd muted Music yourself
+                // (a) nothing muted before: every channel but Chat goes quiet (Music with its now-playing card too), and the bar names exactly those
+                foreach (var c in eng.S.Channels) c.Muted = false; LoadValues();
                 var r = FamilyAnswer("hush on");
+                var others = eng.S.Channels.Where(c => Hush.Hushable(c.Id)).Select(c => c.Id).ToList();
+                ok(r.StartsWith("ok ") && eng.S.Hushed && eng.S.Channels.Where(c => c.Id != "chat").All(c => c.Muted) && !eng.Chan("chat").Muted, "hush on: every channel but Chat is muted (" + string.Join(", ", others) + ")");
+                ok(strips.Values.All(s => (s.Mute.IsChecked == true) == (s.Id != "chat")), "every non-Chat mute button is on (Music too), Chat's isn't");
+                ok(eng.S.HushMuted.SequenceEqual(others), "Hush remembers exactly what it muted: " + string.Join(",", eng.S.HushMuted));
+                ok(hushNoticeText.Text == "Hushed: " + Hush.Names(others) + " muted - Chat stays on. Ctrl+Alt+H brings it back." && hushNoticeText.Text.Contains("Game, Music, Media and System"), "the bar lists exactly what it muted: \"" + hushNoticeText.Text + "\"");
+                foreach (var w in new[] { 974.0, 884.0 })
+                    Snap.Save(this, Path.Combine(dir, (w == 974 ? "main-hush" : "main-hush-min") + ".png"), w, w == 974 ? 733 : 561);
+                FamilyAnswer("hush off");
+                ok(eng.S.Channels.All(c => !c.Muted) && strips.Values.All(s => s.Mute.IsChecked != true), "hush off: every channel back on");
+                // (b) Music muted by you first: Hush mutes the rest, the bar says Music was already muted, and Music stays muted after
+                eng.Chan("music").Muted = true; LoadValues();
+                r = FamilyAnswer("hush on");
                 ok(r.StartsWith("ok ") && r.Contains("\"hushed\":true") && eng.S.Hushed, "pipe \"hush on\": " + r);
-                ok(strips["game"].Mute.IsChecked == true && strips["chat"].Mute.IsChecked != true && hushNotice.Visibility == Visibility.Visible, "Game's mute button is on, Chat's isn't, and the Hushed bar shows");
-                ok(hushNoticeText.Text.Contains("Game, Media and System muted") && hushNoticeText.Text.Contains("Chat stays on"), "the bar says what's muted: \"" + hushNoticeText.Text + "\"");
+                ok(eng.S.Channels.Where(c => c.Id != "chat").All(c => c.Muted) && strips["chat"].Mute.IsChecked != true && hushNotice.Visibility == Visibility.Visible, "every non-Chat channel is muted, Chat isn't, and the Hushed bar shows");
+                ok(hushNoticeText.Text.Contains("Game, Media and System muted") && hushNoticeText.Text.Contains("Music was already muted") && hushNoticeText.Text.Contains("Chat stays on"), "the bar says what Hush muted and what was muted already: \"" + hushNoticeText.Text + "\"");
+                Snap.Save(this, Path.Combine(dir, "main-hush-premuted.png"), 974, 733);
                 var st = ApiState();
                 var keysWanted = new[] { "\"version\"", "\"channels\"", "\"mic\"", "\"chatMix\"", "\"presets\"", "\"preset\"", "\"game\"", "\"obs\"", "\"nowPlaying\"", "\"profile\"", "\"profiles\"", "\"apps\"", "\"gameMic\"", "\"gameMicChain\"", "\"spotifyAdMuted\"", "\"adsMutedToday\"" };
                 var missing = keysWanted.Where(k => !st.Contains(k + ":")).ToList();
                 ok(missing.Count == 0, "status keeps every 3.30 field (" + (missing.Count == 0 ? "all " + keysWanted.Length : "missing " + string.Join(" ", missing)) + ")");
                 ok(st.Contains("\"hushed\":true") && st.Contains("\"hushedChannels\":[\"game\",\"media\",\"other\"]") && st.Contains("\"micSounds\":") && st.Contains("\"pttDelayMs\":") && st.Contains("\"hotkeysOff\":["), "status adds hushed, hushedChannels, micSounds, pttDelayMs, hotkeysOff");
                 ok(StatusJson(st).Contains("\"autoRecent\":") && StatusJson(st).StartsWith("{\"app\":\"Mixer\""), "status.json / pipe status shape unchanged (app first, autoRecent last)");
-                foreach (var w in new[] { 974.0, 884.0 })
-                    Snap.Save(this, Path.Combine(dir, (w == 974 ? "main-hush" : "main-hush-min") + ".png"), w, w == 974 ? 733 : 561);
                 ok(FamilyAnswer("hush on").Contains("Already hushed"), "hush on twice: \"Already hushed\", nothing changes");
                 var m = FamilyAnswer("menu");
                 ok(m.Contains("\"id\":\"hush\"") && m.Contains("\"checked\":true"), "Hub's menu has Hush, ticked while hushed");

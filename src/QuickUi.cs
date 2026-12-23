@@ -29,7 +29,11 @@ namespace HallowMixer
         {
             if (hushNotice == null) return;
             hushNotice.Visibility = eng.S.Hushed ? Visibility.Visible : Visibility.Collapsed;
-            hushNoticeText.Text = "Hushed: " + (eng.S.HushMuted.Count == 0 ? "nothing needed muting" : Hush.Names(eng.S.HushMuted) + " muted") + " - Chat stays on. Ctrl+Alt+H brings it back.";
+            // exactly what Hush muted, and (so a red button isn't a surprise) the channels you had muted already
+            var already = eng.S.Channels.Where(c => Hush.Hushable(c.Id) && c.Muted && !eng.S.HushMuted.Contains(c.Id)).Select(c => c.Id).ToList();
+            hushNoticeText.Text = "Hushed: " + (eng.S.HushMuted.Count == 0 ? "nothing needed muting" : Hush.Names(eng.S.HushMuted) + " muted")
+                + (already.Count == 0 || eng.S.HushMuted.Count == 0 ? "" : " (" + Hush.Names(already) + (already.Count == 1 ? " was" : " were") + " already muted)")
+                + " - Chat stays on. Ctrl+Alt+H brings it back.";
             if (trayHush != null) trayHush.Checked = eng.S.Hushed;
         }
         public string SetHush(bool on)
