@@ -236,7 +236,7 @@ namespace HallowMixer
             var dr = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
             var dl = new TextBlock { Text = "Device", Foreground = Look.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
             DockPanel.SetDock(dl, Dock.Left); dr.Children.Add(dl);
-            onSwitch = new CheckBox { Content = "EQ on", Style = (Style)FindResource("Switch"), Margin = new Thickness(14, 0, 0, 0) };
+            onSwitch = new SwitchBox { Content = "EQ on", Style = (Style)FindResource("Switch"), Margin = new Thickness(14, 0, 0, 0) };
             onSwitch.Click += (o, e) => { var st = Cur(); if (st != null) { st.On = onSwitch.IsChecked == true; Changed(); } };
             DockPanel.SetDock(onSwitch, Dock.Right); dr.Children.Add(onSwitch);
             device = new ComboBox { Style = (Style)FindResource("Combo") };
@@ -503,7 +503,7 @@ namespace HallowMixer
         {
             var sp = new StackPanel();
             var top = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            chainOn = new CheckBox { Content = "Mic chain", Style = (Style)FindResource("Switch"), FontWeight = FontWeights.SemiBold,
+            chainOn = new SwitchBox { Content = "Mic chain", Style = (Style)FindResource("Switch"), FontWeight = FontWeights.SemiBold,
                 ToolTip = "Noise gate, compressor and limiter on your mic, after the EQ - steadier voice, no background hiss between words, never too loud" };
             chainOn.Click += (o, e) =>
             {
@@ -533,7 +533,7 @@ namespace HallowMixer
             }
             sp.Children.Add(chainPresets);
             var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition());
-            Func<string, string, CheckBox> stage = (text, tip) => new CheckBox { Content = text, Style = (Style)FindResource("Switch"), ToolTip = tip, Margin = new Thickness(0, 0, 0, 4) };
+            Func<string, string, CheckBox> stage = (text, tip) => new SwitchBox { Content = text, Style = (Style)FindResource("Switch"), ToolTip = tip, Margin = new Thickness(0, 0, 0, 4) };
             Func<StackPanel, string, double, double, string, Action<MicChain, float>, Slider> slider = (col, label, lo, hi, unit, set) =>
             {
                 var t = new TextBlock { FontSize = 11, Foreground = Look.Muted };

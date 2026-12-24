@@ -183,7 +183,7 @@ namespace HallowMixer
             // the selected band's controls
             var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
             title = new TextBlock { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Width = 70 };
-            on = new CheckBox { Content = "On", Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+            on = new SwitchBox { Content = "On", Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
             on.Click += (o, e) => { if (Cur() == null) return; Cur().On = on.IsChecked == true; Redraw(); Fire(); };
             type = new ComboBox { Style = (Style)FindResource("Combo"), Width = 120, ItemsSource = PEq.TypeNames };
             type.SelectionChanged += (o, e) => { if (loading || Cur() == null || type.SelectedIndex < 0) return; Cur().Type = PEq.Types[type.SelectedIndex]; if (!PEq.HasGain(Cur())) Cur().Q = 0.71; Redraw(); Sync(); Fire(); };

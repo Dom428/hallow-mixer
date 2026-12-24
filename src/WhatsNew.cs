@@ -13,6 +13,7 @@ namespace HallowMixer
     {
         // Newest first. One or two short lines per version.
         public static readonly Tuple<string, string[]>[] Notes = {
+            Tuple.Create("3.32", new[] { "Sound dropping when friends talk? The line at the bottom now has \"Turn this off\" right there - also in the tray menu, the ... menu and the Why? window", "Every switch also works with a screen reader or Voice access (before, it only looked switched)" }),
             Tuple.Create("3.31", new[] { "Ctrl+Alt+H hushes everything but Chat (doorbell, someone talking to you, a BRB on stream) - press again and only what it muted comes back", "A short sound when your mic mutes or unmutes, like Discord's (not for push-to-talk); push-to-talk release delay you pick (Settings > Mic); F1 lists every shortcut and which ones another app took" }),
             Tuple.Create("3.30.3", new[] { "Questions (delete a profile, forget an app or a game, install an update) open in Hallow Mixer's own dialog instead of a plain Windows box - buttons that say what they do, the safe choice ready for Enter, Esc to step back" }),
             Tuple.Create("3.30.2", new[] { "Update prompts show the full version number (e.g. v1.4.1)" }),

@@ -74,14 +74,16 @@ namespace HallowMixer
             if (err != null) return "error " + err;
             var msg = ApiDo(path, q);
             if (msg == null || ApiFailures.Contains(msg)) return "error " + (msg ?? "unknown command");
-            return "ok " + new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "msg", msg }, { "hushed", eng.S.Hushed } });
+            var ans = new Dictionary<string, object> { { "msg", msg }, { "hushed", eng.S.Hushed } };
+            if (path == "/duck") { ans["duckOnChat"] = eng.S.DuckOnChat; ans["duckAmount"] = eng.S.DuckAmount; }   // v3.32
+            return "ok " + new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(ans);
         }
 
         // ---- Settings > Mic: the mute sound and push-to-talk release delay (under the Mic mode row)
         UIElement BuildQuickMicSettings()
         {
             var sp = new StackPanel();
-            var cue = new CheckBox { Content = new TextBlock { Text = "Play a short sound when my mic mutes or unmutes (hotkey, tray, phone, the Mic strip - not push-to-talk)", TextWrapping = TextWrapping.Wrap },
+            var cue = new SwitchBox { Content = new TextBlock { Text = "Play a short sound when my mic mutes or unmutes (hotkey, tray, phone, the Mic strip - not push-to-talk)", TextWrapping = TextWrapping.Wrap },
                 IsChecked = eng.S.MicSounds, Style = (Style)FindResource("Switch") };
             System.Windows.Automation.AutomationProperties.SetName(cue, "Mic mute sound");
             cue.Click += (s, e) => { eng.S.MicSounds = cue.IsChecked == true; eng.S.Save(); if (eng.S.MicSounds) MicCue.Play(false); };

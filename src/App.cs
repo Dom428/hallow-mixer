@@ -22,14 +22,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Mixer")]
 [assembly: AssemblyProduct("Hallow Mixer")]
 [assembly: AssemblyDescription("Per-app volume mixer: game, chat, music, media")]
-[assembly: AssemblyVersion("3.31.0.0")]
-[assembly: AssemblyFileVersion("3.31.0.0")]
+[assembly: AssemblyVersion("3.32.0.0")]
+[assembly: AssemblyFileVersion("3.32.0.0")]
 
 namespace HallowMixer
 {
     public static class Program
     {
-        public const string Version = "3.31";
+        public const string Version = "3.32";
         public static List<CliCommand> StartupCommands = new List<CliCommand>();
         public static string HubApp = "Hub";
         public static string DataDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HallowMixer");
@@ -558,7 +558,7 @@ namespace HallowMixer
             title.Children.Add(new TextBlock { Text = " MIXER", FontSize = 20, FontWeight = FontWeights.Light, Foreground = Look.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) });
             head.Children.Add(title);
             var mp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var gear = gearBtn = new ToggleButton { Content = "Settings", Tag = "icon", Width = 34, Height = 32, Padding = new Thickness(0), ToolTip = "Settings", Style = (Style)FindResource("Ghost") };
+            var gear = gearBtn = new SwitchToggle { Content = "Settings", Tag = "icon", Width = 34, Height = 32, Padding = new Thickness(0), ToolTip = "Settings", Style = (Style)FindResource("Ghost") };
             gear.Checked += (s, e) => { settingsPanel.Visibility = Visibility.Visible; };
             gear.Unchecked += (s, e) => { settingsPanel.Visibility = Visibility.Collapsed; };
             Func<string, string, ButtonBase> tab = (text, tip) => { var t = new Button { Content = text, ToolTip = tip, Style = (Style)FindResource("Tab") }; mp.Children.Add(t); return t; };
@@ -595,7 +595,7 @@ namespace HallowMixer
             var mm = new Border { Height = 4, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -6), Child = masterMeter };
             ms.Children.Add(mm);
             Grid.SetColumn(ms, 5); head.Children.Add(ms);
-            masterMute = new ToggleButton { Content = "Mute", Tag = "icon", Style = (Style)FindResource("Toggle"), Width = 34, Height = 32, Padding = new Thickness(0), ToolTip = "Mute everything" };
+            masterMute = new SwitchToggle { Content = "Mute", Tag = "icon", Style = (Style)FindResource("Toggle"), Width = 34, Height = 32, Padding = new Thickness(0), ToolTip = "Mute everything" };
             masterMute.Click += (s, e) => { var id = CoreAudio.DefaultId(0); if (id != null) CoreAudio.SetMute(id, masterMute.IsChecked == true); masterMute.Content = masterMute.IsChecked == true ? "Muted" : "Mute"; };
             Grid.SetColumn(masterMute, 6); head.Children.Add(masterMute);
             var more = new Button { Content = "⋯", FontSize = 16, Width = 34, Height = 32, Padding = new Thickness(0, 0, 0, 3), Margin = new Thickness(6, 0, 0, 0), Style = (Style)FindResource("Ghost"), ToolTip = "More: mini mixer, why the volume changed" };
@@ -639,6 +639,7 @@ namespace HallowMixer
             loudText = new TextBlock { Foreground = Look.Muted, FontSize = 11.5, Margin = new Thickness(12, 8, 6, 0) };   // v3.21 loudness meter
             var srow = new DockPanel(); DockPanel.SetDock(loudText, Dock.Right); srow.Children.Add(loudText);
             var why = BuildWhyButton(); DockPanel.SetDock(why, Dock.Right); srow.Children.Add(why);   // v3.29
+            var dof = BuildDuckOffButton(); DockPanel.SetDock(dof, Dock.Right); srow.Children.Add(dof);   // v3.32
             srow.Children.Add(status);
             Grid.SetRow(srow, 4); root.Children.Add(srow);
             // v3.23 now playing sits in its channel's column (NowCard), no separate bar
@@ -747,6 +748,7 @@ namespace HallowMixer
             mi(mini != null && mini.IsVisible ? "Close the mini mixer" : "Mini mixer (small, always on top)", "window-restore", ToggleMini);
             mi("Why did the volume change?", "circle-info", ShowWhy);
             mi(eng.S.Hushed ? "Bring sound back (Hush off)   Ctrl+Alt+H" : "Hush everything but Chat   Ctrl+Alt+H", "volume-xmark", ToggleHush);   // v3.31
+            { var dm = mi(DuckLabel, "comments", ToggleDuck); dm.IsChecked = eng.S.DuckOnChat; dm.Icon = eng.S.DuckOnChat ? Icons.Make("check", 12, Accent.Brush) : Icons.Make("comments", 12, Look.Muted); }   // v3.32
             mi("Keyboard shortcuts   F1", "keyboard", ShowShortcuts);
             m.Items.Add(new Separator { Style = (Style)FindResource(MenuItem.SeparatorStyleKey) });
             mi("Settings", "gear", () => gearBtn.IsChecked = true);
@@ -792,11 +794,11 @@ namespace HallowMixer
             Dispatcher.BeginInvoke(new Action(RebuildProfiles));
             Func<string, bool, Action<bool>, CheckBox> sw = (text, on, set) =>
             {
-                var c = new CheckBox { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, IsChecked = on, Style = (Style)FindResource("Switch") };
+                var c = new SwitchBox { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, IsChecked = on, Style = (Style)FindResource("Switch") };
                 c.Click += (s, e) => { set(c.IsChecked == true); eng.S.Save(); eng.Apply(); };
                 sp.Children.Add(c); return c;
             };
-            sw("Turn game, music and media down when someone talks in Chat", eng.S.DuckOnChat, v => eng.S.DuckOnChat = v);
+            sw("Turn game, music and media down when someone talks in Chat", eng.S.DuckOnChat, v => { eng.S.DuckOnChat = v; UpdateDuckUi(); });
             sw("Turn music and media down when I talk", eng.S.DuckOnMic, v => eng.S.DuckOnMic = v);
             var dr = new DockPanel { Margin = new Thickness(52, 2, 0, 8) };
             var dl = new TextBlock { Width = 110, Foreground = Look.Muted, VerticalAlignment = VerticalAlignment.Center };
@@ -814,7 +816,7 @@ namespace HallowMixer
             foreach (var lc in Engine.LevelChannels)
             {
                 var chId = lc;
-                var cb = new CheckBox { Content = Engine.ChannelNames[chId], Style = (Style)FindResource("Switch"), IsChecked = eng.Levelled(chId), Margin = new Thickness(0, 0, 14, 4) };
+                var cb = new SwitchBox { Content = Engine.ChannelNames[chId], Style = (Style)FindResource("Switch"), IsChecked = eng.Levelled(chId), Margin = new Thickness(0, 0, 14, 4) };
                 System.Windows.Automation.AutomationProperties.SetName(cb, "Smart Volume " + Engine.ChannelNames[chId]);
                 cb.Click += (s, e) =>
                 {
@@ -1047,7 +1049,7 @@ namespace HallowMixer
             st.Pct = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 2, 0, 6) };
             sp.Children.Add(st.Pct);
             var row = new DockPanel();
-            st.Mute = new ToggleButton { Content = muteText, Tag = "icon", Style = (Style)FindResource("Toggle"), Width = 30, Height = 28, Padding = new Thickness(0), Margin = new Thickness(0, 0, 5, 0), ToolTip = muteTip };
+            st.Mute = new SwitchToggle { Content = muteText, Tag = "icon", Style = (Style)FindResource("Toggle"), Width = 30, Height = 28, Padding = new Thickness(0), Margin = new Thickness(0, 0, 5, 0), ToolTip = muteTip };
             DockPanel.SetDock(st.Mute, Dock.Left); row.Children.Add(st.Mute);
             st.Output = new ComboBox { Style = (Style)FindResource("Combo"), Height = 28 };
             row.Children.Add(st.Output);
@@ -1095,10 +1097,10 @@ namespace HallowMixer
             {
                 // v3.23 Chat's extras are small icon buttons, so they never push the app list away
                 var tools = new WrapPanel();
-                cleanBtn = new ToggleButton { Style = (Style)FindResource("Toggle"), Visibility = Visibility.Collapsed }; Tool(cleanBtn);
+                cleanBtn = new SwitchToggle { Style = (Style)FindResource("Toggle"), Visibility = Visibility.Collapsed }; Tool(cleanBtn);
                 cleanBtn.Click += (s, e) => CleanChat();
                 tools.Children.Add(cleanBtn);
-                splitBtn = new ToggleButton { Style = (Style)FindResource("Toggle"), Visibility = Visibility.Collapsed }; Tool(splitBtn);
+                splitBtn = new SwitchToggle { Style = (Style)FindResource("Toggle"), Visibility = Visibility.Collapsed }; Tool(splitBtn);
                 splitBtn.Click += (s, e) => SplitHeadset();
                 tools.Children.Add(splitBtn);
                 ctl.Children.Add(tools);
@@ -1291,12 +1293,12 @@ namespace HallowMixer
         FrameworkElement BuildAdSettings()
         {
             var sp = new StackPanel();
-            var on = new CheckBox { Content = new TextBlock { Text = "Mute Spotify ads - only Spotify's own volume changes, Spotify itself isn't touched", TextWrapping = TextWrapping.Wrap }, IsChecked = eng.S.AdMute, Style = (Style)FindResource("Switch"),
+            var on = new SwitchBox { Content = new TextBlock { Text = "Mute Spotify ads - only Spotify's own volume changes, Spotify itself isn't touched", TextWrapping = TextWrapping.Wrap }, IsChecked = eng.S.AdMute, Style = (Style)FindResource("Switch"),
                 ToolTip = "While Spotify plays an ad, Hallow Mixer mutes Spotify (nothing else) and unmutes it the moment the music is back. A Spotify you muted yourself stays muted." };
             System.Windows.Automation.AutomationProperties.SetName(on, "Mute Spotify ads");
             sp.Children.Add(on);
             var row = new DockPanel { Margin = new Thickness(52, 2, 0, 8) };
-            var lower = new CheckBox { Content = "Lower instead, to", Style = (Style)FindResource("Switch"), IsChecked = eng.S.AdLower, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
+            var lower = new SwitchBox { Content = "Lower instead, to", Style = (Style)FindResource("Switch"), IsChecked = eng.S.AdLower, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
                 ToolTip = "Turn Spotify down to this level during ads instead of muting it" };
             System.Windows.Automation.AutomationProperties.SetName(lower, "Lower Spotify ads instead of muting");
             var lv = new TextBlock { Width = 34, Foreground = Look.Muted, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Right };
@@ -2113,6 +2115,7 @@ namespace HallowMixer
                 Action<string, string, object> add = (id, label, chk) => { var d = new Dictionary<string, object> { { "id", id } }; if (label != null) d["label"] = label; if (chk != null) d["checked"] = chk; items.Add(d); };
                 add("mic", "Mute mic   Ctrl+Alt+M", mic.Mute.IsChecked == true);
                 add("hush", "Hush everything but Chat   Ctrl+Alt+H", eng.S.Hushed);   // v3.31
+                add("duck", DuckLabel, eng.S.DuckOnChat);   // v3.32
                 add("-", null, null);
                 var profiles = Profiles.List(eng.S.ProfileName);
                 string nextProfile = null;
@@ -2129,6 +2132,7 @@ namespace HallowMixer
             if (arg == "mic") { SetMicMute(!(mic.Mute.IsChecked == true)); return "ok"; }
             if (arg == "mini") { ToggleMini(); return "ok"; }
             if (arg == "hush") { ToggleHush(); return "ok"; }   // v3.31
+            if (arg == "duck") { ToggleDuck(); return "ok"; }   // v3.32
             if (arg == "eq") { ShowFromTray(); OpenEq(); return "ok"; }
             int pi;
             if (arg.StartsWith("preset:") && int.TryParse(arg.Substring(7), out pi))
@@ -2191,6 +2195,7 @@ namespace HallowMixer
                 { "gameMic", eng.GameMicPreset }, { "gameMicChain", eng.GameMicChain } };   // v3.28 the game's mic preset / chain on the mic right now (null = your own)
             AdWatch.AddStatus(d, eng, adWatch, DateTime.Now);   // v3.27 spotifyAdMuted, adsMutedToday (counts only)
             d["hushed"] = eng.S.Hushed; d["hushedChannels"] = eng.S.HushMuted.ToArray();   // v3.31 (additive)
+            d["duckOnChat"] = eng.S.DuckOnChat; d["duckAmount"] = eng.S.DuckAmount;   // v3.32 (additive)
             d["micSounds"] = eng.S.MicSounds; d["pttDelayMs"] = eng.S.PttTailMs; d["hotkeysOff"] = KeysOff().ToArray();
             return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(d);
         }
@@ -2214,6 +2219,7 @@ namespace HallowMixer
         string ApiDo(string path, Dictionary<string, string> q)
         {
             if (path == "/hush") return ApiHush(q);   // v3.31 /hush?on=1|0|toggle
+            if (path == "/duck") return ApiDuck(q);   // v3.32 /duck?on=1|0|toggle, ?by=30
             string ch; q.TryGetValue("ch", out ch);
             if ((path == "/set" || path == "/mute") && (ch == null || !Engine.ChannelIds.Contains(ch))) return "unknown channel";
             switch (path)
@@ -2360,7 +2366,7 @@ namespace HallowMixer
             mutedHere = m; UpdateNotices();
             if (side.MicId == id) side.Silent = m;   // v3.18: no sidetone while muted (also push-to-talk), at once
         }
-        void Status(string t) { if (status != null) status.Text = t; }
+        void Status(string t) { ShowDuckOff(null); if (status != null) status.Text = t; }
 
         // ================================================================ hotkeys, tray, start with Windows
         void OnHandle()
@@ -2524,6 +2530,7 @@ namespace HallowMixer
             var center = new WF.ToolStripMenuItem("Balance game / chat"); center.Click += (s, e) => { balance.Value = 0; }; menu.Items.Add(center);
             trayMicMute = new WF.ToolStripMenuItem("Mute mic   Ctrl+Alt+M"); trayMicMute.Click += (s, e) => SetMicMute(!(mic.Mute.IsChecked == true)); menu.Items.Add(trayMicMute);
             trayHush = new WF.ToolStripMenuItem("Hush everything but Chat   Ctrl+Alt+H") { Checked = eng.S.Hushed }; trayHush.Click += (s, e) => ToggleHush(); menu.Items.Add(trayHush);   // v3.31
+            trayDuck = new WF.ToolStripMenuItem(DuckLabel) { Checked = eng.S.DuckOnChat }; trayDuck.Click += (s, e) => ToggleDuck(); menu.Items.Add(trayDuck);   // v3.32
             menu.Items.Add(new WF.ToolStripSeparator());
             trayStartup = new WF.ToolStripMenuItem("Start with Windows") { Checked = StartsWithWindows() };
             trayStartup.Click += (s, e) => { SetStartWithWindows(!trayStartup.Checked); trayStartup.Checked = StartsWithWindows(); if (!trayStartup.Checked) { eng.S.StartNoticeOff = true; dirty = true; } UpdateNotices(); RebuildSettings(); };

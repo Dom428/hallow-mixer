@@ -180,7 +180,7 @@ namespace HallowMixer
             wrap.Children.Add(Labelled("When I'm in another app", bc));
 
             // muted
-            var mute = new CheckBox { Content = "Muted", Style = (Style)FindResource("Switch"), IsChecked = eng.AppMuted(key), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(4, 0, 0, 6) };
+            var mute = new SwitchBox { Content = "Muted", Style = (Style)FindResource("Switch"), IsChecked = eng.AppMuted(key), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(4, 0, 0, 6) };
             System.Windows.Automation.AutomationProperties.SetName(mute, name + " muted");
             mute.Checked += (s, e) => { eng.SetAppMuted(key, true); changed(); };
             mute.Unchecked += (s, e) => { eng.SetAppMuted(key, false); changed(); };

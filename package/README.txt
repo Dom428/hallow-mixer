@@ -74,6 +74,8 @@ WHAT IT DOES
   A short sound plays when your mic mutes or unmutes (like Discord's; not for push-to-talk) - Settings > Mic to turn it off.
   Settings > Mic > Release delay: how long push-to-talk stays on after you let go (0-1000 ms, 250 by default).
   F1 (or ... > Keyboard shortcuts) lists every hotkey and says which ones another app took.
+- Lower sound when friends talk (3.32): on by default. "Turn this off" shows next to the line at the bottom when it happens; also in the tray
+  menu, the ... (More) menu, the Why? window and HallowMixer.exe --duck-off. Settings has the switch and how far down (10-90%).
 - Now playing: the song or video that's playing appears as a small card in its channel (Spotify in Music, and in Mini) with play/pause and skip.
 - Share: Hallow Toolkit's "Export my setup" includes your mixer presets, app choices and EQ; "Import a setup" brings a friend's in.
 - Phone: Hallow Toolkit's phone dashboard shows Mixer controls while Hallow Mixer runs (turn it off in Settings if you like).

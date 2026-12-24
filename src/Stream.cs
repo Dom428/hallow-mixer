@@ -56,7 +56,7 @@ namespace HallowMixer
             pass.Password = ObsLink.Unprotect(eng.S.ObsPass);
             fr.Children.Add(field("Address", host)); fr.Children.Add(field("Port", port)); fr.Children.Add(field("Password", pass));
             sp.Children.Add(fr);
-            autoSw = new CheckBox { Content = "Connect to OBS by itself (when Hallow Mixer starts and whenever OBS opens)", IsChecked = eng.S.ObsAuto, Style = (Style)FindResource("Switch") };
+            autoSw = new SwitchBox { Content = "Connect to OBS by itself (when Hallow Mixer starts and whenever OBS opens)", IsChecked = eng.S.ObsAuto, Style = (Style)FindResource("Switch") };
             autoSw.Click += (o, e) => { eng.S.ObsAuto = autoSw.IsChecked == true; eng.S.Save(); };
             sp.Children.Add(autoSw);
             sp.Children.Add(new TextBlock { Text = "In OBS: Tools > WebSocket Server Settings > tick Enable WebSocket server. Show Connect Info shows the password.",
@@ -140,7 +140,7 @@ namespace HallowMixer
                 name.Children.Add(new Border { Width = 4, Height = 16, CornerRadius = new CornerRadius(2), Background = B(ChanColor[id]), Margin = new Thickness(0, 0, 8, 0) });
                 name.Children.Add(new TextBlock { Text = ChanName(id), FontWeight = FontWeights.SemiBold });
                 g.Children.Add(name);
-                var on = new CheckBox { Content = "On", IsChecked = StreamMix.OnStream(eng.S, id), Style = (Style)FindResource("Switch"), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Off = viewers don't hear this channel at all" };
+                var on = new SwitchBox { Content = "On", IsChecked = StreamMix.OnStream(eng.S, id), Style = (Style)FindResource("Switch"), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Off = viewers don't hear this channel at all" };
                 Grid.SetColumn(on, 1); g.Children.Add(on);
                 var sl = new Slider { Style = (Style)FindResource("HFader"), Minimum = 0, Maximum = 100, Value = StreamMix.Level(eng.S, id), Foreground = B(ChanColor[id]), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
                 Grid.SetColumn(sl, 2); g.Children.Add(sl);

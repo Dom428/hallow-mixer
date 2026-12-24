@@ -108,7 +108,7 @@ namespace HallowMixer
     // <channel>: game, chat, music, media, other (or system), any case. Returns null and fills path / q, or the reason it can't.
     public static class PipeCommands
     {
-        public static readonly string[] Verbs = { "mute", "unmute", "level", "mic", "hush" };
+        public static readonly string[] Verbs = { "mute", "unmute", "level", "mic", "hush", "duck" };
         public static string Channel(string s)
         {
             if (string.IsNullOrEmpty(s)) return null;
@@ -156,6 +156,13 @@ namespace HallowMixer
                     if (parts.Length > 1) return "hush takes one word: on, off or toggle";
                     err = Toggle(parts.Length > 0 ? parts[0] : "", "on", "off", out v); if (err != null) return err;
                     path = "/hush"; q["on"] = v; return null;
+                        // v3.32 duck [on|off|toggle|status], or duck <10-90> for how far down; "duck" alone only answers
+                case "duck":
+                    if (parts.Length > 1) return "duck takes one word: on, off, toggle, status or 10-90";
+                    path = "/duck";
+                    { int by; var one = parts.Length > 0 ? parts[0].ToLowerInvariant() : "status"; if (one == "status") return null;
+                      if (one != "1" && one != "0" && int.TryParse(one.TrimEnd((char)37), out by)) { if (by < 10 || by > 90) return "duck: the amount must be 10-90"; q["by"] = by.ToString(); return null; }
+                      err = Toggle(one, "on", "off", out v); if (err != null) return "duck: say on, off, toggle, status or 10-90"; q["on"] = v; return null; }
             }
             return "unknown command";
         }

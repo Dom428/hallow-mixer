@@ -225,7 +225,7 @@ namespace HallowMixer
         }
         CheckBox Switch(StackPanel sp, string text, bool on)
         {
-            var c = new CheckBox { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, IsChecked = on, Style = (Style)FindResource("Switch") };
+            var c = new SwitchBox { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, IsChecked = on, Style = (Style)FindResource("Switch") };
             AutomationName(c, text); sp.Children.Add(c); return c;
         }
 
