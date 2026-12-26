@@ -22,14 +22,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Mixer")]
 [assembly: AssemblyProduct("Hallow Mixer")]
 [assembly: AssemblyDescription("Per-app volume mixer: game, chat, music, media")]
-[assembly: AssemblyVersion("3.32.0.0")]
-[assembly: AssemblyFileVersion("3.32.0.0")]
+[assembly: AssemblyVersion("3.33.0.0")]
+[assembly: AssemblyFileVersion("3.33.0.0")]
 
 namespace HallowMixer
 {
     public static class Program
     {
-        public const string Version = "3.32";
+        public const string Version = "3.33";
         public static List<CliCommand> StartupCommands = new List<CliCommand>();
         public static string HubApp = "Hub";
         public static string DataDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HallowMixer");
@@ -640,6 +640,7 @@ namespace HallowMixer
             var srow = new DockPanel(); DockPanel.SetDock(loudText, Dock.Right); srow.Children.Add(loudText);
             var why = BuildWhyButton(); DockPanel.SetDock(why, Dock.Right); srow.Children.Add(why);   // v3.29
             var dof = BuildDuckOffButton(); DockPanel.SetDock(dof, Dock.Right); srow.Children.Add(dof);   // v3.32
+            var uh = BuildUseHeldButton(); DockPanel.SetDock(uh, Dock.Right); srow.Children.Add(uh);   // v3.33
             srow.Children.Add(status);
             Grid.SetRow(srow, 4); root.Children.Add(srow);
             // v3.23 now playing sits in its channel's column (NowCard), no separate bar
@@ -936,7 +937,7 @@ namespace HallowMixer
             again.Click += (s, e) => OpenSetup();
             sp.Children.Add(again);
             var games = new Button { Content = "Forget saved game levels", Style = (Style)FindResource("Btn"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) };
-            games.Click += (s, e) => { int n = eng.S.GameLevels.Count; eng.S.GameLevels.Clear(); eng.S.Save(); Status("Forgot the saved levels for " + n + " game(s)."); };
+            games.Click += (s, e) => { int n = eng.S.GameLevels.Count; eng.S.GameLevels.Clear(); eng.S.GameLoud.Clear(); eng.S.Save(); Status("Forgot the saved levels for " + n + " game(s)."); };
             sp.Children.Add(games);
             sw("Check for updates when Hallow Mixer starts (asks before installing)", eng.S.AutoUpdate, v => eng.S.AutoUpdate = v);
             sw("Let Hallow Toolkit and its phone dashboard control the mixer (this PC only)", eng.S.ApiOn, v => { eng.S.ApiOn = v; if (v) StartApi(); else StopApi(); });
@@ -1617,7 +1618,7 @@ namespace HallowMixer
             float micPk = (eng.S.DuckOnMic || IsVisible) ? CoreAudio.DevicePeak(defMic) : 0;
             bool lv = false; foreach (var lc in Engine.LevelChannels) lv |= eng.UpdateLevel(lc, peaks[lc]);   // v3.21 Smart Volume
             bool gd = eng.UpdateGuard(peaks, DateTime.UtcNow);
-            if (eng.UpdateDuck(peaks["chat"], micPk) | lv | gd) eng.Apply();
+            if (eng.UpdateDuck(peaks["chat"], micPk) | lv | gd | eng.UpdateEase()) eng.Apply();
             if (eng.GuardNote != null) { Status(eng.GuardNote + " (loud-sound guard)."); AutoLog.Note("guard", eng.GuardNote + " (loud-sound guard - Settings turns it off)."); eng.GuardNote = null; }
             try { var nowA = DateTime.Now; autoEdges.Duck(eng.DuckChat < 0.97f, eng.DuckMic < 0.97f, eng.S.DuckAmount, Talker(), nowA); foreach (var lc in Engine.LevelChannels) autoEdges.Level(Engine.ChannelNames[lc], eng.Levelled(lc), eng.LevelGain(lc), nowA); } catch { }   // v3.29
             if (eng.Ducking != wasDucking) { wasDucking = eng.Ducking; UpdateSubs(); }
@@ -2366,7 +2367,7 @@ namespace HallowMixer
             mutedHere = m; UpdateNotices();
             if (side.MicId == id) side.Silent = m;   // v3.18: no sidetone while muted (also push-to-talk), at once
         }
-        void Status(string t) { ShowDuckOff(null); if (status != null) status.Text = t; }
+        void Status(string t) { ShowDuckOff(null); if (status != null) status.Text = t; ShowUseHeld(); }
 
         // ================================================================ hotkeys, tray, start with Windows
         void OnHandle()

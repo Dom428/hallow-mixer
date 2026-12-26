@@ -40,6 +40,7 @@ namespace HallowMixer
         [DataMember] public bool Overlay = true;          // on-screen pop-up for hotkeys
         [DataMember] public List<string> MutedApps = new List<string>();
         [DataMember] public Dictionary<string, Preset> GameLevels = new Dictionary<string, Preset>();
+        [DataMember] public List<string> GameLoud = new List<string>();   // v3.33 games whose saved levels may turn things up (you said so)
         // v1.2
         [DataMember] public bool AutoSwitch;              // headset first: use PrimaryOut whenever it's on, else FallbackOut
         [DataMember] public string PrimaryOut = "";
@@ -154,7 +155,7 @@ namespace HallowMixer
             PrimaryOut = ""; FallbackOut = ""; PrimaryMic = ""; MiniLeft = -1; MiniTop = -1;
             Eq = new Dictionary<string, EqState>(); AppOutput = new Dictionary<string, string>();
             AutoUpdate = true; LastUpdateCheck = ""; MicKeepLevel = -1; ApiOn = true; UseHallowIcon = true; UseHallowAccent = true; LookMode = "hallow"; LastCrashShown = ""; SidetoneLevel = 30; SidetoneMic = ""; MyEq = new List<EqUserPreset>(); OutputsByHeadset = new Dictionary<string, Dictionary<string, string>>(); OutputKey = true; LevelOn = new List<string>(); LoudnessMeter = true; AdMute = true; AdLevel = 10; NowPlayingOn = true; SmartDuck = true; PresetKeys = true; MutedWarn = true; QuietFrom = 23; QuietTo = 7; QuietMax = 40; ProfileName = "Default"; SplitPrev = ""; LastSeenVersion = ""; BgLevel = new Dictionary<string, int>(); SetupMode = ""; ChatCleanPrev = ""; ObsHost = "localhost"; ObsPort = 4455; ObsPass = ""; EqPerGame = true; GameEq = new Dictionary<string, Dictionary<string, EqState>>(); MicMode = "off"; PttKey = 0x05; WinLeft = -1; WinTop = -1; WinWidth = -1; WinHeight = -1;
-            MutedApps = new List<string>(); GameLevels = new Dictionary<string, Preset>(); GameMic = new Dictionary<string, string>(); GameChain = new Dictionary<string, string>(); GameMicDevice = "";
+            MutedApps = new List<string>(); GameLevels = new Dictionary<string, Preset>(); GameLoud = new List<string>(); GameMic = new Dictionary<string, string>(); GameChain = new Dictionary<string, string>(); GameMicDevice = "";
             AppChannel = new Dictionary<string, string>(); AppVolume = new Dictionary<string, int>();
             AppStart = new Dictionary<string, int>(); AppNames = new Dictionary<string, string>();
             MicSounds = true; PttTailMs = MicKeys.DefaultTail; HushMuted = new List<string>();   // v3.31
@@ -185,6 +186,7 @@ namespace HallowMixer
             if (s.AppStart == null) s.AppStart = new Dictionary<string, int>();
             if (s.AppNames == null) s.AppNames = new Dictionary<string, string>();
             if (s.GameLevels == null) s.GameLevels = new Dictionary<string, Preset>();
+            if (s.GameLoud == null) s.GameLoud = new List<string>();
             if (s.GameEq == null) s.GameEq = new Dictionary<string, Dictionary<string, EqState>>();
             if (s.GameMic == null) s.GameMic = new Dictionary<string, string>();
             if (s.GameChain == null) s.GameChain = new Dictionary<string, string>();
@@ -250,7 +252,7 @@ namespace HallowMixer
         public bool Playing { get { foreach (var s in Sessions) if (s.Active()) return true; return false; } }   // v3.24 any of its streams active
     }
 
-    public class Engine
+    public partial class Engine
     {
         public static readonly string[] ChannelIds = { "game", "chat", "music", "media", "other" };
         public static readonly Dictionary<string, string> ChannelNames = new Dictionary<string, string> {
@@ -746,22 +748,23 @@ namespace HallowMixer
             S.ChatMix = p.ChatMix;
         }
         // Returns true when it switched levels (the window then reloads its faders).
-        bool CheckGame()
+        internal bool CheckGame()
         {
             var g = Apps.FirstOrDefault(a => a.Channel == "game" && a.Key != "system");
             string key = g == null ? null : g.Key;
             if (!Snap.On) SwitchMic(key, g == null ? null : g.Name);   // no-op unless the game's mic preset differs from what's on
             if (key == CurrentGame) return false;
+            DropHeld();   // v3.33
             SwitchEq(key);
             if (!S.PerGame) { CurrentGame = key; CurrentGameName = g == null ? null : g.Name; S.Save(); return false; }
             if (CurrentGame == null && key != null) beforeGame = Snapshot("before");
             if (key != null)
             {
                 Preset saved;
-                if (S.GameLevels.TryGetValue(key, out saved)) { LoadLevels(saved); LevelsNote = "Your " + g.Name + " levels are back."; }
+                if (S.GameLevels.TryGetValue(key, out saved)) LoadGameLevels(key, g.Name, saved);   // v3.33 never louder than now
                 else { S.GameLevels[key] = Snapshot(g.Name); LevelsNote = g.Name + " started - changes you make now are remembered for it."; }
             }
-            else if (beforeGame != null) { LoadLevels(beforeGame); beforeGame = null; LevelsNote = CurrentGameName + " closed - your normal levels are back."; }
+            else if (beforeGame != null) { LoadGently(beforeGame); beforeGame = null; LevelsNote = CurrentGameName + " closed - your normal levels are back."; }
             CurrentGame = key; CurrentGameName = g == null ? null : g.Name;
             S.Save();
             return true;
@@ -772,18 +775,20 @@ namespace HallowMixer
         public void SetGameLevels(string key, Preset p, bool save = true)
         {
             S.GameLevels[key] = p;
-            if (key == CurrentGame && S.PerGame) { LoadLevels(p); Apply(); }
+            if (!S.GameLoud.Contains(key)) S.GameLoud.Add(key);   // v3.33 you set these yourself
+            if (key == CurrentGame && S.PerGame) { DropHeld(); LoadLevels(p); Apply(); }
             if (save) S.Save();
         }
         public void ForgetGame(string key, bool levels, bool eq)
         {
-            if (levels) S.GameLevels.Remove(key);
+            if (levels) { S.GameLevels.Remove(key); S.GameLoud.Remove(key); if (key == HeldGame) DropHeld(); }
             if (eq && S.GameEq.Remove(key) && key == CurrentGame && eqNormal != null) { UseOutputEq(eqNormal); Eq.Write(S.Eq); }
             S.Save();
         }
         // The window calls this after you move a fader: while a game runs, its levels are updated.
         public void NoteLevelsChanged()
         {
+            DropHeld();   // v3.33
             if (S.PerGame && CurrentGame != null) S.GameLevels[CurrentGame] = Snapshot(CurrentGameName);
         }
         public bool LevelsSwitched;
@@ -799,7 +804,7 @@ namespace HallowMixer
         public float Target(MixApp a, out bool mute)
         {
             var c = Chan(a.Channel);
-            float v = c.Volume / 100f * ChannelFactor(a.Channel) * DuckFactor(a.Channel) * AppVolume(a.Key) / 100f * BgFactor(a.Key);
+            float v = c.Volume / 100f * ChannelFactor(a.Channel) * DuckFactor(a.Channel) * AppVolume(a.Key) / 100f * BgFactor(a.Key) * EaseOf(a.Channel);
             bool ad = AdMutes(a.Key);
             if (ad && S.AdLower) v *= Math.Max(0, Math.Min(50, S.AdLevel)) / 100f;
             mute = c.Muted || AppMuted(a.Key) || (ad && !S.AdLower);
