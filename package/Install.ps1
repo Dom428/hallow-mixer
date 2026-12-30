@@ -6,6 +6,7 @@ Get-Process HallowMixer -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 500
 Copy-Item (Join-Path $PSScriptRoot 'HallowMixer.exe') $dest -Force
 Copy-Item (Join-Path $PSScriptRoot 'README.txt') $dest -Force -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $PSScriptRoot '*LICENSE.txt') $dest -Force -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $PSScriptRoot 'Uninstall.ps1') $dest -Force -ErrorAction SilentlyContinue
 $exe = Join-Path $dest 'HallowMixer.exe'
 # Windows Settings > Apps entry (per user, no admin)

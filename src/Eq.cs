@@ -152,13 +152,27 @@ namespace HallowMixer
                 "Channel: all" };
         }
 
-        // One click: the Discord-ready mic sound on this mic (voice EQ + 80 Hz low cut).
+        // The sample rate Windows runs a device at (0 = unknown): noise removal only knows 48 kHz.
+        public static int Rate(string deviceId)
+        {
+            try
+            {
+                foreach (var kind in new[] { "Capture", "Render" })
+                    using (var k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\" + kind + "\\" + Guid(deviceId) + @"\Properties"))
+                    { var b = k == null ? null : k.GetValue("{f19f064d-082c-4e27-bc73-6882a1bb8e4c},0") as byte[]; if (b != null) return RateOf(b); }
+            }
+            catch { }
+            return 0;
+        }
+        public static int RateOf(byte[] b) { return b != null && b.Length >= 24 ? BitConverter.ToInt32(b, 12) : 0; }   // a blob header (8), then WAVEFORMATEX
+
+        // One click: the Discord-ready mic sound on this mic (v3.35: a natural voice EQ + the Clear voice chain).
         public static EqState MakeDiscordReady(Dictionary<string, EqState> eq, string micId, string micName)
         {
             EqState st;
             if (!eq.TryGetValue(micId, out st)) { st = new EqState(); eq[micId] = st; }
-            st.Name = "Mic: " + micName; st.Capture = true; st.On = true; st.Preset = "Discord-ready"; st.Param = false;
-            st.Gains = (int[])MicPresets["Discord-ready"].Clone(); st.LowCut = 80;
+            st.Name = "Mic: " + micName; st.Capture = true; st.On = true; st.Preset = "Natural HD"; st.Param = true;
+            st.PBands = PEq.Copy(PEq.MicPresets["Natural HD"]); st.LowCut = 0; st.Chain = MicChain.Make("Clear voice");
             Write(eq);
             return st;
         }
@@ -194,12 +208,13 @@ namespace HallowMixer
                 var act = param ? e.PBands.Where(PEq.Active).ToList() : null;
                 int space = e.Capture ? 0 : e.Space;
                 bool eqOn = e.On && !((param ? act.Count == 0 : e.Gains.All(g => g == 0)) && e.LowCut <= 0 && space <= 0);
-                string chain = e.Capture && e.Chain != null && e.Chain.On ? e.Chain.ConfigLine() : null;   // v3.16 mic chain, after the EQ
-                if (!eqOn && chain == null) continue;
+                bool ch = e.Capture && e.Chain != null && e.Chain.On; string chain = ch ? e.Chain.ConfigLine() : null, noise = ch ? e.Chain.NoiseLine() : null;   // v3.16 mic chain, after the EQ; v3.35 noise removal before it
+                if (!eqOn && chain == null && noise == null) continue;
                 sb.AppendLine();
-                sb.AppendLine("# " + (e.Name ?? kv.Key) + " - " + (eqOn ? e.Preset + (param ? " (parametric)" : "") : "no EQ") + (chain != null ? " + mic chain " + e.Chain.Preset : ""));
+                sb.AppendLine("# " + (e.Name ?? kv.Key) + " - " + (eqOn ? e.Preset + (param ? " (parametric)" : "") : "no EQ") + (chain != null || noise != null ? " + mic chain " + e.Chain.Preset : ""));
                 sb.AppendLine("Device: " + Guid(kv.Key));
-                if (!eqOn) { sb.AppendLine(chain); continue; }
+                if (noise != null) sb.AppendLine(noise);
+                if (!eqOn) { if (chain != null) sb.AppendLine(chain); continue; }
                 double max = param ? Math.Ceiling(PEq.MaxBoost(act) * 10) / 10 : Math.Max(0, e.Gains.Max());
                 sb.AppendLine("Preamp: " + (-max).ToString("0.#", CultureInfo.InvariantCulture) + " dB");   // headroom, so boosts never distort
                 if (param) foreach (var b in act) sb.AppendLine(PEq.Line(b));
@@ -543,8 +558,8 @@ namespace HallowMixer
         }
 
         // ---- v3.16 mic chain: noise gate -> compressor -> limiter after the mic's EQ (Hallow Mic Chain plugin in Equalizer APO)
-        Border chainPanel; CheckBox chainOn, gateOn, compOn, limOn; WrapPanel chainPresets; bool chainLoading;
-        Slider gateThr, gateRange, compThr, compRatio, compMakeup, limCeil;
+        Border chainPanel; CheckBox chainOn, gateOn, compOn, limOn, nsOn, dsOn; TextBlock chainHint; WrapPanel chainPresets; bool chainLoading;
+        Slider gateThr, gateRange, compThr, compRatio, compMakeup, limCeil, nsAmt, dsAmt;
         MicChain ChainOf(EqState st) { if (st.Chain == null) st.Chain = MicChain.Make("Off"); return st.Chain; }
         void ChainEdit(Action<MicChain> change)
         {
@@ -557,25 +572,25 @@ namespace HallowMixer
             var sp = new StackPanel();
             var top = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
             chainOn = new SwitchBox { Content = "Mic chain", Style = (Style)FindResource("Switch"), FontWeight = FontWeights.SemiBold,
-                ToolTip = "Noise gate, compressor and limiter on your mic, after the EQ - steadier voice, no background hiss between words, never too loud" };
+                ToolTip = "Noise removal, noise gate, compressor, de-esser and limiter on your mic - a clean, steady voice that's never too loud" };
             chainOn.Click += (o, e) =>
             {
                 var st = Cur(); if (st == null) return;
                 var c = ChainOf(st);
-                if (chainOn.IsChecked == true && c.Preset == "Off") st.Chain = MicChain.Make("Light");   // first time: a gentle start
+                if (chainOn.IsChecked == true && c.Preset == "Off") st.Chain = MicChain.Make("Clear voice");   // first time
                 else c.On = chainOn.IsChecked == true;                                                    // keeps your settings for next time
                 Changed(); LoadChain(st);
                 Status(st.Chain.On ? "Mic chain on (" + st.Chain.Preset + ")" + (Eq.Connected ? "." : " - connect the EQ engine above for it to take effect.") : "Mic chain off.");
             };
             DockPanel.SetDock(chainOn, Dock.Left); top.Children.Add(chainOn);
-            top.Children.Add(new TextBlock { Text = "gate  >  compressor  >  limiter, after the EQ", Foreground = Look.Muted, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) });
+            top.Children.Add(chainHint = new TextBlock { Foreground = Look.Muted, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) });
             sp.Children.Add(top);
             chainPresets = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
             foreach (var n in MicChain.PresetNames)
             {
                 var name = n;
                 var b = new Button { Content = name, Style = (Style)FindResource("Pick"), Margin = new Thickness(0, 0, 6, 6), Tag = name,
-                    ToolTip = name == "Off" ? "No gate, compressor or limiter" : name == "Light" ? "Gentle gate and compressor - a steadier voice" : name == "Streamer" ? "Stronger compressor and limiter - even and loud, never clipping" : "Stronger gate - keyboards, fans and the room stay out between words" };
+                    ToolTip = name == "Off" ? "Nothing but the EQ" : name == "Clear voice" ? "For Discord: keyboard, fan and room noise removed while you talk, sharp s sounds softened, an even level" : name == "Light" ? "Gentle gate and compressor - a steadier voice" : name == "Streamer" ? "Noise removal and a stronger compressor and limiter - even and loud, never clipping" : "Full noise removal and a stronger gate - for loud keyboards, fans and busy rooms" };
                 b.Click += (o, e) =>
                 {
                     var st = Cur(); if (st == null) return;
@@ -602,6 +617,10 @@ namespace HallowMixer
                 col.Children.Add(t); col.Children.Add(sl); return sl;
             };
             var gc = new StackPanel { Margin = new Thickness(0, 0, 14, 0) }; var cc = new StackPanel { Margin = new Thickness(0, 0, 14, 0) }; var lc = new StackPanel();
+            nsOn = stage("Noise removal", "Takes keyboard, fan and room noise out of your voice, also while you talk (RNNoise, on your PC - nothing is sent anywhere). Adds 0.03 s of delay."); nsOn.Click += (o, e) => ChainEdit(c => c.NsOn = nsOn.IsChecked == true); gc.Children.Add(nsOn);
+            nsAmt = slider(gc, "Strength", 0, 100, "%", (c, v) => c.NsAmt = v);
+            dsOn = stage("De-esser", "Softens sharp s and sh sounds"); dsOn.Click += (o, e) => ChainEdit(c => c.DsOn = dsOn.IsChecked == true); lc.Children.Add(dsOn);
+            dsAmt = slider(lc, "Softens by up to", 0, 12, "dB", (c, v) => c.DsAmt = v);
             gateOn = stage("Noise gate", "Turns the mic down between words (keyboard, fan, room)"); gateOn.Click += (o, e) => ChainEdit(c => c.GateOn = gateOn.IsChecked == true); gc.Children.Add(gateOn);
             gateThr = slider(gc, "Opens above", -80, -10, "dB", (c, v) => c.GateThr = v);
             gateRange = slider(gc, "Turns down by", -90, 0, "dB", (c, v) => c.GateRange = v);
@@ -624,10 +643,14 @@ namespace HallowMixer
             var c = st.Chain ?? MicChain.Make("Off");
             chainLoading = true;
             chainOn.IsChecked = c.On; gateOn.IsChecked = c.GateOn; compOn.IsChecked = c.CompOn; limOn.IsChecked = c.LimOn;
+            nsOn.IsChecked = c.NsOn; dsOn.IsChecked = c.DsOn; nsAmt.Value = c.NsAmt; dsAmt.Value = c.DsAmt;
+            int rate = c.On && c.NsOn && !Snap.On ? Eq.Rate(CurId()) : 0;
+            chainHint.Text = rate > 0 && rate != 48000 ? "Noise removal is off: it needs this mic at 48 kHz in Windows (now " + rate / 1000.0 + ")" : "noise  >  EQ  >  gate  >  de-esser  >  compressor  >  limiter";
             gateThr.Value = c.GateThr; gateRange.Value = c.GateRange; compThr.Value = c.CompThr; compRatio.Value = c.CompRatio; compMakeup.Value = c.CompMakeup; limCeil.Value = c.LimCeil;
-            foreach (var sl in new[] { gateThr, gateRange, compThr, compRatio, compMakeup, limCeil }) ((Action)sl.Tag)();
+            foreach (var sl in new[] { gateThr, gateRange, compThr, compRatio, compMakeup, limCeil, nsAmt, dsAmt }) ((Action)sl.Tag)();
             foreach (Button b in chainPresets.Children) b.Style = (Style)FindResource((string)b.Tag == (c.On ? c.Preset : "Off") ? "PickOn" : "Pick");
-            bool en = c.On; gateOn.IsEnabled = compOn.IsEnabled = limOn.IsEnabled = en;
+            bool en = c.On; nsOn.IsEnabled = dsOn.IsEnabled = gateOn.IsEnabled = compOn.IsEnabled = limOn.IsEnabled = en;
+            nsAmt.IsEnabled = en && c.NsOn; dsAmt.IsEnabled = en && c.DsOn;
             gateThr.IsEnabled = gateRange.IsEnabled = en && c.GateOn; compThr.IsEnabled = compRatio.IsEnabled = compMakeup.IsEnabled = en && c.CompOn; limCeil.IsEnabled = en && c.LimOn;
             chainLoading = false;
         }
@@ -639,11 +662,12 @@ namespace HallowMixer
             Status(param ? "Parametric EQ - your graphic EQ was carried over. Drag the dots, or pick a preset." : "Graphic EQ - your parametric bands are kept for when you switch back.");
         }
         public void Reload() { LoadDevice(); }
+        public void PickMic(string id) { var m = (device.ItemsSource as List<AudioDevice>).FirstOrDefault(d => d.Id == id); if (m != null) device.SelectedItem = m; }
         // --snap: the mic with the Streamer chain, to check the layout (settings are frozen in snaps)
         public void SnapMic()
         {
             var mic = (device.ItemsSource as List<AudioDevice>).FirstOrDefault(d => d.Name.StartsWith("Mic: ")); if (mic == null) return;
-            device.SelectedItem = mic; var st = Cur(); if (st != null) { st.Chain = MicChain.Make("Streamer"); LoadDevice(); }
+            device.SelectedItem = mic; var st = Cur(); if (st != null) { st.Chain = MicChain.Make("Clear voice"); LoadDevice(); }
         }
         public Func<string> OnChanged;   // returns the running game's name when the change was saved for it
     }

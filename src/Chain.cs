@@ -1,4 +1,4 @@
-﻿// Hallow Mixer - mic chain (v3.16): noise gate -> compressor -> limiter on the mic, through our own VST plugin
+﻿// Hallow Mixer - mic chain (v3.16): noise gate -> compressor -> limiter on the mic (v3.35: noise removal before the EQ, de-esser after the gate), through our own VST plugin
 // (plugin\HallowMicChain.c, built into HallowMixer.exe) that Equalizer APO runs after the mic's EQ.
 // The DLL is copied to C:\ProgramData\HallowMixer\plugins (no admin needed; the audio service can read it there).
 using System;
@@ -22,19 +22,28 @@ namespace HallowMixer
         [DataMember] public float CompThr = -24, CompRatio = 3, CompAtk = 10, CompRel = 150, CompMakeup = 6, CompKnee = 6;
         [DataMember] public bool LimOn = true;
         [DataMember] public float LimCeil = -1, LimRel = 60;
+        // v3.35: noise removal (RNNoise inside our plugin; runs before the EQ) and a de-esser
+        [DataMember] public bool NsOn;
+        [DataMember] public float NsAmt = 90;
+        [DataMember] public bool DsOn;
+        [DataMember] public float DsAmt = 5;
+        [OnDeserializing] void Defaults(StreamingContext c) { NsAmt = 90; DsAmt = 5; }   // chains saved before 3.35: off, with sensible sliders
 
-        public static readonly string[] PresetNames = { "Off", "Light", "Streamer", "Loud room" };
+        public static readonly string[] PresetNames = { "Off", "Clear voice", "Light", "Streamer", "Loud room" };
         // Real units, in the plugin's parameter order. Light: gentle; Streamer: stronger compressor and limiter; Loud room: stronger gate.
         public static MicChain Make(string preset)
         {
             switch (preset)
             {
+                // v3.35 natural but clean: noise out, "s" softened, only a gentle gate and compressor
+                case "Clear voice": return new MicChain { On = true, Preset = preset, NsOn = true, NsAmt = 90, DsOn = true, DsAmt = 5, GateThr = -58, GateAtk = 1, GateHold = 250, GateRel = 300, GateRange = -10,
+                    CompThr = -24, CompRatio = 2.5f, CompAtk = 8, CompRel = 150, CompMakeup = 4, CompKnee = 8, LimCeil = -1.5f, LimRel = 60 };
                 case "Light": return new MicChain { On = true, Preset = preset, GateThr = -55, GateAtk = 1, GateHold = 200, GateRel = 250, GateRange = -15,
                     CompThr = -24, CompRatio = 2.5f, CompAtk = 10, CompRel = 150, CompMakeup = 4, CompKnee = 8, LimCeil = -1, LimRel = 60 };
                 case "Streamer": return new MicChain { On = true, Preset = preset, GateThr = -50, GateAtk = 1, GateHold = 150, GateRel = 200, GateRange = -25,
-                    CompThr = -28, CompRatio = 4, CompAtk = 5, CompRel = 120, CompMakeup = 8, CompKnee = 6, LimCeil = -1, LimRel = 50 };
+                    CompThr = -28, CompRatio = 4, CompAtk = 5, CompRel = 120, CompMakeup = 8, CompKnee = 6, LimCeil = -1, LimRel = 50, NsOn = true, NsAmt = 90, DsOn = true, DsAmt = 6 };
                 case "Loud room": return new MicChain { On = true, Preset = preset, GateThr = -40, GateAtk = 0.5f, GateHold = 120, GateRel = 150, GateRange = -40,
-                    CompThr = -24, CompRatio = 3, CompAtk = 8, CompRel = 150, CompMakeup = 5, CompKnee = 6, LimCeil = -1, LimRel = 60 };
+                    CompThr = -24, CompRatio = 3, CompAtk = 8, CompRel = 150, CompMakeup = 5, CompKnee = 6, LimCeil = -1, LimRel = 60, NsOn = true, NsAmt = 100 };
                 default: return new MicChain { On = false, Preset = "Off" };
             }
         }
@@ -51,16 +60,17 @@ namespace HallowMixer
                 GateRel = C(GateRel, 5, 2000, d.GateRel), GateRange = C(GateRange, -90, 0, d.GateRange),
                 CompOn = CompOn, CompThr = C(CompThr, -60, 0, d.CompThr), CompRatio = C(CompRatio, 1, 20, d.CompRatio), CompAtk = C(CompAtk, 0.1f, 200, d.CompAtk),
                 CompRel = C(CompRel, 5, 2000, d.CompRel), CompMakeup = C(CompMakeup, 0, 24, d.CompMakeup), CompKnee = C(CompKnee, 0, 24, d.CompKnee),
-                LimOn = LimOn, LimCeil = C(LimCeil, -24, 0, d.LimCeil), LimRel = C(LimRel, 5, 1000, d.LimRel) };
+                LimOn = LimOn, LimCeil = C(LimCeil, -24, 0, d.LimCeil), LimRel = C(LimRel, 5, 1000, d.LimRel),
+                NsOn = NsOn, NsAmt = C(NsAmt, 0, 100, d.NsAmt), DsOn = DsOn, DsAmt = C(DsAmt, 0, 12, d.DsAmt) };
         }
 
-        // The plugin's chunk: "HMC1", version 1, 16 floats.
+        // The plugin's chunk: "HMC1", version 1, 20 floats (16 before 3.35).
         public byte[] Chunk()
         {
             var c = Clean();
             var v = new float[] { c.GateOn ? 1 : 0, c.GateThr, c.GateAtk, c.GateHold, c.GateRel, c.GateRange,
                 c.CompOn ? 1 : 0, c.CompThr, c.CompRatio, c.CompAtk, c.CompRel, c.CompMakeup, c.CompKnee,
-                c.LimOn ? 1 : 0, c.LimCeil, c.LimRel };
+                c.LimOn ? 1 : 0, c.LimCeil, c.LimRel, c.NsOn ? 1 : 0, c.NsAmt, c.DsOn ? 1 : 0, c.DsAmt };
             var b = new byte[12 + v.Length * 4];
             BitConverter.GetBytes(0x31434D48).CopyTo(b, 0); BitConverter.GetBytes(1).CopyTo(b, 4); BitConverter.GetBytes(v.Length).CopyTo(b, 8);
             for (int i = 0; i < v.Length; i++) BitConverter.GetBytes(v[i]).CopyTo(b, 12 + i * 4);
@@ -68,11 +78,18 @@ namespace HallowMixer
         }
 
         // The Equalizer APO line (null if the plugin couldn't be put in place).
-        public string ConfigLine()
+        // Noise removal goes first, on the untouched mic; the rest after the EQ.
+        public string NoiseLine()
+        {
+            if (!On || !NsOn || NsAmt < 1) return null;
+            var c = Copy(); c.GateOn = c.CompOn = c.LimOn = c.DsOn = false; return Line(c);
+        }
+        public string ConfigLine() { if (!GateOn && !CompOn && !LimOn && !DsOn) return null; var c = Copy(); c.NsOn = false; return Line(c); }
+        static string Line(MicChain c)
         {
             var lib = Plugin.Ensure(); if (lib == null) return null;
             // the same shape Equalizer APO's own Editor writes: Library <path> ChunkData "<base64>" (path quoted only if it has spaces)
-            return "VSTPlugin: Library " + (lib.Contains(" ") ? "\"" + lib + "\"" : lib) + " ChunkData \"" + Convert.ToBase64String(Chunk()) + "\"";
+            return "VSTPlugin: Library " + (lib.Contains(" ") ? "\"" + lib + "\"" : lib) + " ChunkData \"" + Convert.ToBase64String(c.Chunk()) + "\"";
         }
     }
 

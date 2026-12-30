@@ -134,6 +134,7 @@ namespace HallowMixer
             { "Movie night", new[] { ls(70, 3), pk(2500, 2, 1), hs(12000, 1) } },
             { "Voices & podcasts", new[] { hp(100), pk(300, -2, 1), pk(3000, 3, 1) } } };
         public static readonly Dictionary<string, PBand[]> MicPresets = new Dictionary<string, PBand[]> {
+            { "Natural HD", new[] { hp(70), pk(125, 1, 1), pk(220, -2, 1.1), pk(6000, 2, 1), hs(12000, 2) } },   // v3.35
             { "QuadCast 2S", new[] { hp(80), pk(250, -3, 1.2), pk(4500, 3, 1.2), pk(7000, -2, 3), hs(12000, 1) } },
             { "Broadcast warm", new[] { hp(70), ls(150, 2), pk(400, -2, 1), pk(3500, 2, 1) } },
             { "Bright & clear", new[] { hp(90), pk(300, -3, 1), hs(6000, 4) } },

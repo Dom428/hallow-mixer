@@ -1,15 +1,18 @@
-/* Hallow Mic Chain - a VST2 effect for Equalizer APO: noise gate -> compressor -> lookahead limiter, per channel.
+/* Hallow Mic Chain - a VST2 effect for Equalizer APO: noise removal -> noise gate -> de-esser -> compressor -> lookahead limiter, per channel.
+   Noise removal is RNNoise 0.2 (Xiph.Org, BSD licence, plugin\rnnoise): a small neural network, 48 kHz only, 30 ms delay while it is on.
    Real-time safe: processReplacing never allocates, locks or does I/O; settings changed from another thread are
    picked up at the start of the next block. Any sample rate; denormals flushed (FTZ/DAZ) while processing.
-   Settings: 16 VST parameters (0..1) and a chunk ("HMC1", version, count, 16 floats in real units). */
+   Settings: 20 VST parameters (0..1) and a chunk ("HMC1", version, count, floats in real units; older chunks with 16 still load). */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <xmmintrin.h>
 #include "vst2abi.h"
+#include "rnnoise.h"
 
-#define NPARAMS 16
+#define NPARAMS 20
+#define NSF 480              /* RNNoise frame: 10 ms at 48 kHz */
 #define MAXCH 2
 #define MAXLA 512           /* lookahead buffer (samples) - 1.5 ms is 288 samples even at 192 kHz */
 #define CHUNK_MAGIC 0x31434D48 /* "HMC1" little-endian */
@@ -17,7 +20,8 @@
 
 enum { P_GATE_ON, P_GATE_THR, P_GATE_ATK, P_GATE_HOLD, P_GATE_REL, P_GATE_RANGE,
        P_COMP_ON, P_COMP_THR, P_COMP_RATIO, P_COMP_ATK, P_COMP_REL, P_COMP_MAKEUP, P_COMP_KNEE,
-       P_LIM_ON, P_LIM_CEIL, P_LIM_REL };
+       P_LIM_ON, P_LIM_CEIL, P_LIM_REL,
+       P_NS_ON, P_NS_AMT, P_DS_ON, P_DS_AMT };
 
 typedef struct { const char *name, *label; float lo, hi, def; int kind; } ParamInfo;   /* kind: 0 linear, 1 log, 2 switch */
 static const ParamInfo PI[NPARAMS] = {
@@ -37,13 +41,20 @@ static const ParamInfo PI[NPARAMS] = {
     { "LimOn",   "",   0,     1,     1,     2 },
     { "Ceiling", "dB", -24,   0,     -1,    0 },
     { "LimRel",  "ms", 5,     1000,  60,    1 },
+    { "NoiseOn", "",   0,     1,     0,     2 },   /* off by default: an old chunk sounds as before */
+    { "Noise",   "%",  0,     100,   100,   0 },
+    { "DeEssOn", "",   0,     1,     0,     2 },
+    { "DeEss",   "dB", 0,     12,    6,     0 },
 };
 
 typedef struct {
     float gDet, gGain; int gHold, gOpen;     /* gate */
+    float dHp[2], dLow, dEs, dEf, dGain;     /* de-esser */
     float cEnv;                              /* compressor gain reduction (dB, <= 0) */
     float lBuf[MAXLA], lReq[MAXLA]; float lGain; int lPos;   /* limiter */
 } Chan;
+
+typedef struct { float in[NSF], prev[NSF], prev2[NSF], out[NSF]; } Ns;   /* noise removal, one frame of buffering */
 
 typedef struct {
     AEffect fx;
@@ -54,7 +65,9 @@ typedef struct {
     float gThr, gThrClose, gRange, gAtkC, gRelC, gDetC; int gHoldN;
     float cThr, cRatio, cKnee, cAtkC, cRelC, cMakeup;
     float lCeil, lAtkC, lRelC;
-    int gOn, cOn, lOn;
+    int gOn, cOn, lOn, nOn, dOn;
+    float nMix, dB0, dB1, dB2, dA1, dA2, dLowC, dMax, dAtkC, dRelC, dGainC;
+    Ns ns[MAXCH]; int nPos, nSame; DenoiseState *rn[MAXCH];
     Chan ch[MAXCH];
     unsigned char chunk[12 + NPARAMS * 4];
 } Plug;
@@ -77,12 +90,18 @@ static float fromNorm(int i, float n)
 static float coefMs(float ms, float sr) { float n = ms * 0.001f * sr; return n < 1.0f ? 0.0f : expf(-1.0f / n); }
 static float dbToLin(float db) { return powf(10.0f, db * 0.05f); }
 
+static void resetNoise(Plug *p)
+{
+    memset(p->ns, 0, sizeof p->ns); p->nPos = 0; p->nSame = 1;
+    for (int c = 0; c < MAXCH; c++) if (p->rn[c]) rnnoise_init(p->rn[c], 0);   /* no allocation */
+}
 static void resetState(Plug *p)
 {
+    resetNoise(p);
     for (int c = 0; c < MAXCH; c++) {
         Chan *h = &p->ch[c];
         memset(h, 0, sizeof(*h));
-        h->gGain = p->gOn ? p->gRange : 1.0f; h->lGain = 1.0f;
+        h->gGain = p->gOn ? p->gRange : 1.0f; h->lGain = 1.0f; h->dGain = 1.0f;
         for (int i = 0; i < MAXLA; i++) h->lReq[i] = 1.0f;
     }
 }
@@ -91,7 +110,15 @@ static void recompute(Plug *p)
 {
     float sr = p->sr > 1000 ? p->sr : 48000;
     int la = (int)(sr * LOOKAHEAD_MS * 0.001f + 0.5f); if (la < 1) la = 1; if (la > MAXLA - 1) la = MAXLA - 1;
-    if (la != p->la) { p->la = la; p->fx.initialDelay = la; resetState(p); }
+    int nOn = p->v[P_NS_ON] >= 0.5f && p->rn[0] && p->rn[1] && fabsf(sr - 48000.0f) < 1.0f;   /* the network only knows 48 kHz */
+    if (la != p->la) { p->la = la; resetState(p); }
+    if (nOn != p->nOn) { p->nOn = nOn; resetNoise(p); }
+    p->fx.initialDelay = la + (nOn ? 3 * NSF : 0);
+    p->nMix = p->v[P_NS_AMT] * 0.01f;
+    p->dOn = p->v[P_DS_ON] >= 0.5f; p->dMax = p->v[P_DS_AMT];
+    { float w = 2.0f * 3.14159265f * 5500.0f / sr, cw = cosf(w), al = sinf(w) / 1.41421356f, a0 = 1.0f + al;   /* high-pass 5.5 kHz: where "s" lives */
+      p->dB0 = (1.0f + cw) * 0.5f / a0; p->dB1 = -(1.0f + cw) / a0; p->dB2 = p->dB0; p->dA1 = -2.0f * cw / a0; p->dA2 = (1.0f - al) / a0; }
+    p->dLowC = expf(-2.0f * 3.14159265f * 3000.0f / sr); p->dAtkC = coefMs(1.0f, sr); p->dRelC = coefMs(25.0f, sr); p->dGainC = coefMs(2.0f, sr);
     p->gOn = p->v[P_GATE_ON] >= 0.5f; p->cOn = p->v[P_COMP_ON] >= 0.5f; p->lOn = p->v[P_LIM_ON] >= 0.5f;
     p->gThr = dbToLin(p->v[P_GATE_THR]); p->gThrClose = p->gThr * 0.7079f;   /* 3 dB hysteresis */
     p->gRange = dbToLin(p->v[P_GATE_RANGE]);
@@ -114,14 +141,39 @@ static float compGain(const Plug *p, float x)
     return (1.0f / R - 1.0f) * d;
 }
 
+/* noise removal: 10 ms frames; what comes out is 30 ms old (10 buffered, 20 inside RNNoise), and so is the untouched voice it's mixed with */
+static void noiseFrame(Plug *p)
+{
+    int same = memcmp(p->ns[0].in, p->ns[1].in, sizeof p->ns[0].in) == 0;
+    if (p->nSame && !same) { memcpy(p->rn[1], p->rn[0], rnnoise_get_size()); p->nSame = 0; }   /* a real stereo mic: the second side gets its own */
+    for (int c = 0; c < MAXCH; c++) {
+        Ns *n = &p->ns[c]; float w[NSF];
+        if (c == 1 && p->nSame) { memcpy(n->out, p->ns[0].out, sizeof n->out); memcpy(n->prev2, n->prev, sizeof n->prev); memcpy(n->prev, n->in, sizeof n->prev); continue; }   /* a mono mic is worked out once */
+        for (int i = 0; i < NSF; i++) w[i] = n->in[i] * 32768.0f;
+        rnnoise_process_frame(p->rn[c], w, w);
+        for (int i = 0; i < NSF; i++) { float o = w[i] * (1.0f / 32768.0f); if (!(o == o)) o = 0.0f; n->out[i] = n->prev2[i] + (o - n->prev2[i]) * p->nMix; }
+        memcpy(n->prev2, n->prev, sizeof n->prev); memcpy(n->prev, n->in, sizeof n->prev);
+    }
+}
+static float sane(float s) { return !(s == s) || s > 1e6f || s < -1e6f ? 0.0f : s; }
+
 static void processReplacing(AEffect *fx, float **in, float **out, int32_t frames)
 {
     Plug *p = (Plug *)fx->object;
     unsigned int csr = _mm_getcsr(); _mm_setcsr(csr | 0x8040);   /* flush-to-zero + denormals-are-zero */
     if (p->dirty) { p->dirty = 0; recompute(p); }
     const int N = p->la + 1;
+    if (p->nOn && in[0] && out[0]) {
+        const float *a = in[0], *b = in[1] ? in[1] : in[0]; float *u = out[0], *v = out[1];
+        for (int i = 0; i < frames; i++) {
+            int k = p->nPos;
+            p->ns[0].in[k] = clampf(sane(a[i]), -8.0f, 8.0f); p->ns[1].in[k] = clampf(sane(b[i]), -8.0f, 8.0f);
+            u[i] = p->ns[0].out[k]; if (v) v[i] = p->ns[1].out[k];
+            if (++p->nPos == NSF) { p->nPos = 0; noiseFrame(p); }
+        }
+    }
     for (int c = 0; c < MAXCH; c++) {
-        Chan *h = &p->ch[c]; const float *x = in[c]; float *y = out[c];
+        Chan *h = &p->ch[c]; const float *x = p->nOn ? out[c] : in[c]; float *y = out[c];
         if (!x || !y) continue;
         for (int i = 0; i < frames; i++) {
             float s = x[i];
@@ -136,6 +188,17 @@ static void processReplacing(AEffect *fx, float **in, float **out, int32_t frame
                 float k = t > h->gGain ? p->gAtkC : p->gRelC;
                 h->gGain = t + (h->gGain - t) * k;
                 s *= h->gGain; a = fabsf(s);
+            }
+            /* de-esser: when the "s" band is loud next to the rest of the voice, only the top is turned down */
+            if (p->dOn) {
+                float hp = p->dB0 * s + h->dHp[0]; h->dHp[0] = p->dB1 * s - p->dA1 * hp + h->dHp[1]; h->dHp[1] = p->dB2 * s - p->dA2 * hp;
+                float es = hp * hp, ef = s * s;
+                h->dEs = es + (h->dEs - es) * (es > h->dEs ? p->dAtkC : p->dRelC); h->dEf = ef + (h->dEf - ef) * (ef > h->dEf ? p->dAtkC : p->dRelC);
+                float over = h->dEs > 1e-6f ? 10.0f * log10f(h->dEs / (h->dEf + 1e-12f)) + 9.0f : 0.0f;   /* a vowel sits 20 dB or more below, an "s" 0-5 dB */
+                float t = over <= 0.0f ? 1.0f : dbToLin(-(over * 1.5f > p->dMax ? p->dMax : over * 1.5f));
+                h->dGain = t + (h->dGain - t) * p->dGainC;
+                h->dLow = s + (h->dLow - s) * p->dLowC;
+                s = h->dLow + (s - h->dLow) * h->dGain; a = fabsf(s);
             }
             /* compressor */
             if (p->cOn) {
@@ -160,6 +223,7 @@ static void processReplacing(AEffect *fx, float **in, float **out, int32_t frame
         }
         if (fabsf(h->cEnv) < 1e-12f) h->cEnv = 0.0f;
         if (h->gDet < 1e-20f) h->gDet = 0.0f;
+        if (!(h->dHp[0] == h->dHp[0]) || !(h->dLow == h->dLow)) { h->dHp[0] = h->dHp[1] = h->dLow = h->dEs = h->dEf = 0.0f; h->dGain = 1.0f; }
     }
     _mm_setcsr(csr);
 }
@@ -198,7 +262,7 @@ static intptr_t dispatcher(AEffect *fx, int32_t op, int32_t idx, intptr_t val, v
     Plug *p = (Plug *)fx->object;
     switch (op) {
     case VST2_OPEN: return 0;
-    case VST2_CLOSE: free(p); return 1;
+    case VST2_CLOSE: for (int c = 0; c < MAXCH; c++) if (p->rn[c]) rnnoise_destroy(p->rn[c]); free(p); return 1;
     case VST2_GET_PROGRAM: return 0;
     case VST2_GET_PROGRAM_NAME: copyStr(ptr, "Default", 24); return 1;
     case VST2_GET_PARAM_LABEL: if (idx >= 0 && idx < NPARAMS) copyStr(ptr, PI[idx].label, 8); return 0;
@@ -221,9 +285,9 @@ static intptr_t dispatcher(AEffect *fx, int32_t op, int32_t idx, intptr_t val, v
     case VST2_GET_EFFECT_NAME: copyStr(ptr, "Hallow Mic Chain", 32); return 1;
     case VST2_GET_VENDOR_STRING: copyStr(ptr, "Hallow", 64); return 1;
     case VST2_GET_PRODUCT_STRING: copyStr(ptr, "Hallow Mic Chain", 64); return 1;
-    case VST2_GET_VENDOR_VERSION: return 1000;
+    case VST2_GET_VENDOR_VERSION: return 1100;
     case VST2_CAN_DO: return 0;
-    case VST2_GET_TAIL_SIZE: return p->la;
+    case VST2_GET_TAIL_SIZE: return p->fx.initialDelay;
     case VST2_GET_VST_VERSION: return 2400;
     default: return 0;
     }
@@ -245,7 +309,8 @@ __declspec(dllexport) AEffect *VSTPluginMain(Vst2HostCallback host)
     p->fx.ioRatio_deprecated = 1.0f;
     p->fx.object = p;
     p->fx.uniqueID = 0x484D4368;   /* 'HMCh' */
-    p->fx.version = 1000;
+    p->fx.version = 1100;
+    for (int c = 0; c < MAXCH; c++) p->rn[c] = rnnoise_create(0);   /* missing memory: noise removal stays off, the rest works */
     for (int i = 0; i < NPARAMS; i++) p->v[i] = PI[i].def;
     p->sr = 48000; p->la = 0;
     recompute(p); resetState(p);

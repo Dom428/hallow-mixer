@@ -14,10 +14,10 @@ static int fails;
 static void check(int ok, const char *what, double got) { printf("%s %-58s (%.3f)\n", ok ? "PASS" : "FAIL", what, got); if (!ok) fails++; }
 static intptr_t host(AEffect *fx, int32_t op, int32_t i, intptr_t v, void *p, float o) { return op == VST2_HOST_VERSION ? 2400 : 0; }
 
-static float settings[16];
+static float settings[20];
 static void defaults(void)
 {   /* gate on/thr/atk/hold/rel/range, comp on/thr/ratio/atk/rel/makeup/knee, lim on/ceil/rel */
-    float d[16] = { 0, -50, 1, 50, 50, -40,  0, -30, 4, 5, 100, 0, 0,  0, -3, 60 };
+    float d[20] = { 0, -50, 1, 50, 50, -40,  0, -30, 4, 5, 100, 0, 0,  0, -3, 60,  0, 100, 0, 6 };   /* + noise on/%, de-ess on/dB */
     memcpy(settings, d, sizeof d);
 }
 static AEffect *make(float sr)
@@ -26,8 +26,8 @@ static AEffect *make(float sr)
     fx->dispatcher(fx, VST2_OPEN, 0, 0, 0, 0);
     fx->dispatcher(fx, VST2_SET_SAMPLE_RATE, 0, 0, 0, sr);
     fx->dispatcher(fx, VST2_SET_BLOCK_SIZE, 0, 480, 0, 0);
-    unsigned char ch[12 + 64]; unsigned int h[3] = { 0x31434D48, 1, 16 };
-    memcpy(ch, h, 12); memcpy(ch + 12, settings, 64);
+    unsigned char ch[12 + 80]; unsigned int h[3] = { 0x31434D48, 1, 20 };
+    memcpy(ch, h, 12); memcpy(ch + 12, settings, 80);
     if (!fx->dispatcher(fx, VST2_SET_CHUNK, 0, sizeof ch, ch, 0)) { printf("FAIL set chunk\n"); fails++; }
     fx->dispatcher(fx, VST2_MAINS_CHANGED, 0, 1, 0, 0);
     return fx;
@@ -57,7 +57,7 @@ int main(int argc, char **argv)
     if (!vmain) { printf("FAIL no VSTPluginMain\n"); return 99; }
     defaults();
     { AEffect *fx = make(48000);
-      check(fx->magic == VST2_MAGIC && fx->numParams == 16 && fx->numInputs == 2 && fx->numOutputs == 2 && (fx->flags & VST2_FLAG_CAN_REPLACING) && (fx->flags & VST2_FLAG_PROGRAM_CHUNKS), "AEffect looks right", fx->numParams);
+      check(fx->magic == VST2_MAGIC && fx->numParams == 20 && fx->numInputs == 2 && fx->numOutputs == 2 && (fx->flags & VST2_FLAG_CAN_REPLACING) && (fx->flags & VST2_FLAG_PROGRAM_CHUNKS), "AEffect looks right", fx->numParams);
       check(fx->initialDelay == 72, "lookahead 1.5 ms at 48 kHz reported as latency", fx->initialDelay);
       char name[64] = { 0 }; fx->dispatcher(fx, VST2_GET_PARAM_NAME, 1, 0, name, 0); check(strcmp(name, "GateThr") == 0, "parameter names", 0);
       fx->dispatcher(fx, VST2_CLOSE, 0, 0, 0, 0); }
@@ -119,7 +119,7 @@ int main(int argc, char **argv)
         fx->dispatcher(fx, VST2_CLOSE, 0, 0, 0, 0);
 
         /* everything on, hostile input: NaN, Inf, huge, denormals, silence; in-place buffers; must stay finite and fast */
-        defaults(); settings[0] = settings[6] = settings[13] = 1; settings[11] = 12;
+        defaults(); settings[0] = settings[6] = settings[13] = settings[16] = settings[18] = 1; settings[11] = 12;
         fx = make(sr);
         for (int i = 0; i < n; i++) {
             int seg = (i / 4800) % 6;
@@ -144,19 +144,43 @@ int main(int argc, char **argv)
     /* chunk round trip + parameters */
     {
         defaults(); AEffect *a = make(48000), *b = make(48000);
-        float want[16]; srand(3);
-        for (int i = 0; i < 16; i++) { want[i] = rand() / (float)RAND_MAX; a->setParameter(a, i, want[i]); }
+        float want[20]; srand(3);
+        for (int i = 0; i < 20; i++) { want[i] = rand() / (float)RAND_MAX; a->setParameter(a, i, want[i]); }
         void *data = 0; intptr_t sz = a->dispatcher(a, VST2_GET_CHUNK, 0, 0, &data, 0);
-        check(sz == 76 && data != 0, "chunk is 76 bytes", (double)sz);
+        check(sz == 92 && data != 0, "chunk is 92 bytes", (double)sz);
         int ok = (int)b->dispatcher(b, VST2_SET_CHUNK, 0, sz, data, 0);
-        double maxd = 0; for (int i = 0; i < 16; i++) { double d = fabs(a->getParameter(a, i) - b->getParameter(b, i)); if (d > maxd) maxd = d; }
+        double maxd = 0; for (int i = 0; i < 20; i++) { double d = fabs(a->getParameter(a, i) - b->getParameter(b, i)); if (d > maxd) maxd = d; }
         check(ok && maxd < 1e-5, "chunk round-trips every parameter", maxd);
-        double nd = 0; for (int i = 0; i < 16; i++) { if (i == 0 || i == 6 || i == 13) continue; double d = fabs(a->getParameter(a, i) - want[i]); if (d > nd) nd = d; }
+        double nd = 0; for (int i = 0; i < 20; i++) { if (i == 0 || i == 6 || i == 13 || i == 16 || i == 18) continue; double d = fabs(a->getParameter(a, i) - want[i]); if (d > nd) nd = d; }
         check(nd < 1e-4, "parameter 0..1 mapping round-trips", nd);
-        unsigned char junk[76]; memset(junk, 0x41, sizeof junk);
+        unsigned char junk[92]; memset(junk, 0x41, sizeof junk);
         check(b->dispatcher(b, VST2_SET_CHUNK, 0, sizeof junk, junk, 0) == 0, "a wrong chunk is refused", 0);
         check(b->dispatcher(b, VST2_SET_CHUNK, 0, 8, data, 0) == 0, "a short chunk is refused", 0);
         a->dispatcher(a, VST2_CLOSE, 0, 0, 0, 0); b->dispatcher(b, VST2_CLOSE, 0, 0, 0, 0);
+    }
+    /* 3.35: an old 16-value chunk still loads, with noise removal and de-esser off */
+    {
+        defaults(); settings[16] = settings[18] = 1; AEffect *fx = make(48000);
+        check(fx->initialDelay == 72 + 1440, "noise removal on: 30 ms more latency reported", fx->initialDelay);
+        AEffect *o = vmain(host); unsigned char ch[12 + 64]; unsigned int h[3] = { 0x31434D48, 1, 16 }; memcpy(ch, h, 12); memcpy(ch + 12, settings, 64);
+        check(o->dispatcher(o, VST2_SET_CHUNK, 0, sizeof ch, ch, 0) == 1 && o->getParameter(o, 16) == 0 && o->getParameter(o, 18) == 0, "a 3.16 chunk loads, the new stages stay off", 0);
+        o->dispatcher(o, VST2_CLOSE, 0, 0, 0, 0); fx->dispatcher(fx, VST2_CLOSE, 0, 0, 0, 0);
+        /* strength 0 % = the voice untouched, just later (all of noise removal's delays line up) */
+        int n = 96000; float *x = calloc(n, 4), *y = calloc(n, 4); srand(5);
+        for (int i = 0; i < n; i++) x[i] = (float)(0.2 * sin(i * 0.031) + 0.05 * (rand() / (double)RAND_MAX - 0.5));
+        settings[18] = 0; settings[17] = 0; fx = make(48000); run(fx, x, y, n, 1);
+        double e = 0; for (int i = 5000; i < n; i++) { double d = fabs(y[i] - x[i - 1512]); if (d > e) e = d; }
+        check(e < 1e-6, "strength 0: the same sound, 31.5 ms later", e); fx->dispatcher(fx, VST2_CLOSE, 0, 0, 0, 0);
+        /* steady fan-like noise goes away; both channels of a mono mic stay equal */
+        settings[17] = 100; fx = make(48000);
+        double lp = 0; for (int i = 0; i < n; i++) { lp += 0.2 * ((rand() / (double)RAND_MAX - 0.5) * 0.06 - lp); x[i] = (float)lp; }
+        run(fx, x, y, n, 0); double cut = db(rms(y, n / 2, n)) - db(rms(x, n / 2, n)); check(cut < -25, "steady noise alone is pulled down (dB)", cut); fx->dispatcher(fx, VST2_CLOSE, 0, 0, 0, 0);
+        settings[17] = 100; fx = make(44100); run(fx, x, y, n, 0); check(fx->initialDelay == 66, "44.1 kHz: noise removal steps aside, no extra delay", fx->initialDelay); fx->dispatcher(fx, VST2_CLOSE, 0, 0, 0, 0);
+        /* de-esser: a vowel-like tone passes, a hiss comes down by about its limit */
+        settings[16] = 0; settings[18] = 1; settings[19] = 6; fx = make(48000); sine(x, 0, n, 0.2, 220, 48000); run(fx, x, y, n, 0);
+        double v = db(rms(y, n / 2, n)) - db(rms(x, n / 2, n)); check(fabs(v) < 0.1, "de-esser leaves a low voice tone alone (dB)", v);
+        sine(x, 0, n, 0.1, 8000, 48000); run(fx, x, y, n, 0); v = db(rms(y, n / 2, n)) - db(rms(x, n / 2, n)); check(v < -3.5 && v > -6.5, "de-esser turns an 8 kHz hiss down (dB)", v);
+        fx->dispatcher(fx, VST2_CLOSE, 0, 0, 0, 0); free(x); free(y);
     }
     /* optional: a chunk written by Hallow Mixer (base64-decoded ChunkData of the Streamer preset) */
     if (argc > 2) {

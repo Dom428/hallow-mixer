@@ -22,14 +22,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Mixer")]
 [assembly: AssemblyProduct("Hallow Mixer")]
 [assembly: AssemblyDescription("Per-app volume mixer: game, chat, music, media")]
-[assembly: AssemblyVersion("3.34.0.0")]
-[assembly: AssemblyFileVersion("3.34.0.0")]
+[assembly: AssemblyVersion("3.35.0.0")]
+[assembly: AssemblyFileVersion("3.35.0.0")]
 
 namespace HallowMixer
 {
     public static class Program
     {
-        public const string Version = "3.34";
+        public const string Version = "3.35";
         public static List<CliCommand> StartupCommands = new List<CliCommand>();
         public static string HubApp = "Hub";
         public static string DataDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HallowMixer");
@@ -987,6 +987,7 @@ namespace HallowMixer
             foreach (var line in new[] {
                 "Volumes, outputs and mics: Windows' own audio controls (Core Audio); now playing from Windows media sessions.",
                 "EQ engine: Equalizer APO (free, open source - installed separately), with Hallow's own mic chain plugin (VST2) inside it.",
+                "Mic noise removal: RNNoise by Jean-Marc Valin, Xiph.Org and others (BSD licence - RNNoise-LICENSE.txt), on your PC only.",
                 "Stream mix: OBS's WebSocket server, only when you connect it.",
                 "Updates: Hallow Mixer's GitHub releases, checked against their SHA-256.",
                 "Icons: Font Awesome Free by Fonticons, Inc. (CC BY 4.0 - FontAwesome-LICENSE.txt)." })
@@ -1154,7 +1155,7 @@ namespace HallowMixer
             auto.Click += (s, e) => AutoMicLevel(auto);
             add(auto);
             var ready = new Button { Content = "Discord-ready", Style = (Style)FindResource("Ghost"), Foreground = Accent.Ink, FontWeight = FontWeights.SemiBold,
-                ToolTip = "One click: unmute, a good level that stays put, voice EQ and rumble cut (the EQ part needs the EQ engine - see the EQ tab)" };
+                ToolTip = "One click: a clear, natural voice in Discord - keyboard and fan noise removed, voice EQ, softer s sounds, an even level that stays put (needs the EQ engine on your mic - see the EQ tab)" };
             ready.Click += (s, e) => DiscordReady();
             add(ready);
             nvBtn = new Button { Style = (Style)FindResource("Ghost"), Visibility = Visibility.Collapsed };
@@ -2341,22 +2342,32 @@ namespace HallowMixer
         // One click: a mic that sounds good in Discord and stays that way.
         void DiscordReady()
         {
-            var id = CoreAudio.DefaultId(1); if (id == null) { Status("No mic found."); return; }
-            var dev = CoreAudio.Devices(1).FirstOrDefault(d => d.Id == id);
+            var dev = ShareMic(); if (dev == null) { Status("No mic found."); return; }   // v3.35 the real mic, not Sonar's copy of it
+            var id = dev.Id; bool reach = Eq.Reaches(id);
             var name = dev != null ? dev.Name : "your mic";
             var done = new List<string>();
-            if (CoreAudio.GetMute(id)) { SetMicMute(false); done.Add("unmuted"); }
+            // only once our own sound works on it: until then Discord keeps the mic it has
+            if (reach && CoreAudio.DefaultId(1) != id) { CoreAudio.SetDefault(id); defMic = id; done.Add(name + " is Windows' mic now"); }
+            if (CoreAudio.GetMute(id)) { CoreAudio.SetMute(id, false); if (CoreAudio.DefaultId(1) == id) SetMicMute(false, false); done.Add("unmuted"); }
             var lvl = CoreAudio.GetLevel(id);
             if (lvl >= 0 && lvl < 0.4f) { CoreAudio.SetLevel(id, 0.75f); lvl = 0.75f; done.Add("level raised to 75%"); }
-            eng.S.MicKeep = true; eng.S.MicKeepLevel = lvl < 0 ? -1 : (int)Math.Round(lvl * 100); keptMic = id;
-            if (micKeepSwitch != null) micKeepSwitch.IsChecked = true;
-            done.Add("level held at " + eng.S.MicKeepLevel + "%");
+            if (CoreAudio.DefaultId(1) == id)
+            {
+                eng.S.MicKeep = true; eng.S.MicKeepLevel = lvl < 0 ? -1 : (int)Math.Round(lvl * 100); keptMic = id;
+                if (micKeepSwitch != null) micKeepSwitch.IsChecked = true;
+                done.Add("level held at " + eng.S.MicKeepLevel + "%");
+            }
             Eq.MakeDiscordReady(eng.S.Eq, id, name);
-            done.Add(Eq.Connected ? "voice EQ + rumble cut on" : "voice EQ + rumble cut saved (starts once the EQ engine is connected - EQ tab)");
             eng.S.Save(); LoadMic();
+            if (!reach)
+            {
+                OpenEq(); eqWin.PickMic(id); eqWin.Reload();
+                Status("Saved for " + name + ", but the EQ engine isn't on it yet" + (Eq.Connected ? ": in the EQ window click Pick devices, tick it, restart the PC, then press Discord-ready once more." : " - connect it in the EQ window first, then press Discord-ready once more."));
+                return;
+            }
+            done.Add("noise removal, voice EQ and an even level on");
             if (eqWin != null && eqWin.IsLoaded) eqWin.Reload();
-            var tip = BroadcastMic() == null && hasRtx == true ? " Noise removal: see below." : "";
-            Status("Mic is Discord-ready: " + string.Join(", ", done) + ". In Discord, turn off Automatic Gain Control." + tip);
+            Status("Mic is Discord-ready: " + string.Join(", ", done) + ". In Discord > Voice & Video: input device Default, and turn off noise suppression, echo cancellation and automatic gain control.");
             if (eng.S.Overlay) osd.Flash("Mic is Discord-ready", -1);
         }
 

@@ -74,6 +74,8 @@ WHAT IT DOES
   A short sound plays when your mic mutes or unmutes (like Discord's; not for push-to-talk) - Settings > Mic to turn it off.
   Settings > Mic > Release delay: how long push-to-talk stays on after you let go (0-1000 ms, 250 by default).
   F1 (or ... > Keyboard shortcuts) lists every hotkey and says which ones another app took.
+- Clear mic (3.35): Mic > Discord-ready removes keyboard, fan and room noise, evens out your voice and softens sharp s sounds. The EQ engine
+  (Equalizer APO) has to be ticked on your mic: EQ > Pick devices, then restart. Details per stage are in the EQ window under your mic.
 - A sound for each game (3.34): the first time a game Mixer knows starts, a bar offers the EQ preset that fits. It is only on while that game
   runs. Games > Sound picks one for any game; Settings turns the offers off. Needs the EQ engine on your headset (see EQ).
 - A game starting never turns anything up (3.33): saved levels louder than what you hear are held at your level. "Use saved levels" next to

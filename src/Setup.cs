@@ -241,7 +241,7 @@ namespace HallowMixer
                 fallbackBox = Pick(sp, "When it's off, use", outs, Setup.GuessSpeakers(outs, h), true);
                 micBox = Pick(sp, "Mic", ins, Setup.GuessMic(ins), false);
                 sp.Children.Add(new TextBlock { Height = 6 });
-                readyBox = Switch(sp, "Make my mic Discord-ready (good level that stays put, voice EQ, rumble cut)", true);
+                readyBox = Switch(sp, "Make my mic Discord-ready (noise removed, clear voice EQ, a level that stays put)", true);
                 startBox = Switch(sp, "Start Hallow Mixer with Windows (in the tray)", true);
                 sp.Children.Add(new TextBlock { Text = "Last step is yours: in SteelSeries GG, turn Sonar off so it stops adding its own devices. Hallow Mixer doesn't uninstall or change GG.",
                     Foreground = Look.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) });
@@ -264,7 +264,7 @@ namespace HallowMixer
             bool ready = readyBox != null && readyBox.IsChecked == true, start = startBox != null && startBox.IsChecked == true;
             var sp = NewPage("Here's what will change", "Nothing changes until you click Set it up.");
             foreach (var st in steps.Take(steps.Count - 1)) sp.Children.Add(Line(st.Text));
-            if (ready) sp.Children.Add(Line("Mic: Discord-ready (unmuted, kept at a good level, voice EQ)"));
+            if (ready) sp.Children.Add(Line("Mic: Discord-ready (noise removal, voice EQ, kept at a good level)"));
             if (start) sp.Children.Add(Line("Starts with Windows, in the tray"));
             sp.Children.Add(Line(steps.Last().Text));
             Footer(Btn("Back", false, ShowOptions), Btn("Set it up", true, () =>
