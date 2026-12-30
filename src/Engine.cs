@@ -66,6 +66,10 @@ namespace HallowMixer
         // v1.8
         [DataMember] public bool EqPerGame = true;        // each game remembers its headset/speaker EQ
         [DataMember] public Dictionary<string, Dictionary<string, EqState>> GameEq = new Dictionary<string, Dictionary<string, EqState>>();
+        // v3.34 a sound per game
+        [DataMember] public bool SuggestSound = true;    // offer the preset that fits a game when it starts
+        [DataMember] public List<string> SoundAsked = new List<string>();   // games you answered for
+        [DataMember] public Dictionary<string, EqState> EqNormal;           // your own EQ while a game's is on (null = yours is on)
         [DataMember] public bool LevelMedia;              // even out loud and quiet moments in the Media channel
         // v3.21 - Smart Volume on more channels (Media stays on LevelMedia)
         [DataMember] public List<string> LevelOn = new List<string>();   // "game", "chat", "music"
@@ -158,6 +162,7 @@ namespace HallowMixer
             MutedApps = new List<string>(); GameLevels = new Dictionary<string, Preset>(); GameLoud = new List<string>(); GameMic = new Dictionary<string, string>(); GameChain = new Dictionary<string, string>(); GameMicDevice = "";
             AppChannel = new Dictionary<string, string>(); AppVolume = new Dictionary<string, int>();
             AppStart = new Dictionary<string, int>(); AppNames = new Dictionary<string, string>();
+            SuggestSound = true; SoundAsked = new List<string>();   // v3.34
             MicSounds = true; PttTailMs = MicKeys.DefaultTail; HushMuted = new List<string>();   // v3.31
         }
 
@@ -187,6 +192,7 @@ namespace HallowMixer
             if (s.AppNames == null) s.AppNames = new Dictionary<string, string>();
             if (s.GameLevels == null) s.GameLevels = new Dictionary<string, Preset>();
             if (s.GameLoud == null) s.GameLoud = new List<string>();
+            if (s.SoundAsked == null) s.SoundAsked = new List<string>();
             if (s.GameEq == null) s.GameEq = new Dictionary<string, Dictionary<string, EqState>>();
             if (s.GameMic == null) s.GameMic = new Dictionary<string, string>();
             if (s.GameChain == null) s.GameChain = new Dictionary<string, string>();
@@ -614,7 +620,7 @@ namespace HallowMixer
         }
 
         // ---- EQ per game: a game's headset/speaker EQ comes back when it starts; your normal EQ when it closes. Mic EQ is never touched.
-        Dictionary<string, EqState> eqNormal;
+        Dictionary<string, EqState> eqNormal { get { return S.EqNormal; } set { S.EqNormal = value; } }   // v3.34 kept in the settings: a crash mid-game doesn't lose it
         public bool EqSwitched;
         static EqState CloneEq(EqState e) { return new EqState { Name = e.Name, Capture = e.Capture, On = e.On, Preset = e.Preset, LowCut = e.LowCut, Space = e.Space, Gains = e.Gains == null ? new int[10] : (int[])e.Gains.Clone(), Param = e.Param, PBands = e.PBands == null ? null : PEq.Copy(e.PBands), Chain = e.Chain == null ? null : e.Chain.Copy() }; }
         Dictionary<string, EqState> OutputEq() { return S.Eq.Where(kv => !kv.Value.Capture).ToDictionary(kv => kv.Key, kv => CloneEq(kv.Value)); }
@@ -756,7 +762,7 @@ namespace HallowMixer
             if (key == CurrentGame) return false;
             DropHeld();   // v3.33
             SwitchEq(key);
-            if (!S.PerGame) { CurrentGame = key; CurrentGameName = g == null ? null : g.Name; S.Save(); return false; }
+            if (!S.PerGame) { CurrentGame = key; CurrentGameName = g == null ? null : g.Name; OfferSound(key, CurrentGameName); S.Save(); return false; }
             if (CurrentGame == null && key != null) beforeGame = Snapshot("before");
             if (key != null)
             {
@@ -766,6 +772,7 @@ namespace HallowMixer
             }
             else if (beforeGame != null) { LoadGently(beforeGame); beforeGame = null; LevelsNote = CurrentGameName + " closed - your normal levels are back."; }
             CurrentGame = key; CurrentGameName = g == null ? null : g.Name;
+            OfferSound(key, CurrentGameName);   // v3.34
             S.Save();
             return true;
         }

@@ -28,7 +28,7 @@ namespace HallowMixer
             var dp = new DockPanel { Margin = new Thickness(22, 16, 22, 16) };
             var head = new StackPanel(); DockPanel.SetDock(head, Dock.Top);
             head.Children.Add(new TextBlock { Text = "Game profiles", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = Accent.Ink });
-            head.Children.Add(new TextBlock { Text = "Each game's own levels, headset EQ and mic preset come back when it starts. Change them here, or forget a game to start fresh.",
+            head.Children.Add(new TextBlock { Text = "Each game's own levels, sound and mic preset come back when it starts. Change them here, or forget a game to start fresh.",
                 Foreground = Look.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 12) });
             dp.Children.Add(head);
             dp.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
@@ -125,14 +125,36 @@ namespace HallowMixer
                 DockPanel.SetDock(fe, Dock.Right); eqRow.Children.Add(fe);
             }
             var eqText = hasEq
-                ? "EQ: " + string.Join(",  ", geq.Values.Select(e => ShortName(e.Name) + " - " + (e.On ? (e.Param ? "parametric" : (e.Preset ?? "custom")) : "off")))
+                ? "EQ: " + string.Join(",  ", geq.Values.Select(e => ShortName(e.Name) + " - " + (e.On ? (e.Param && !PEq.OutPresets.ContainsKey(e.Preset ?? "") ? "parametric" : (e.Preset ?? "custom")) : "off")))
                 : "EQ: your normal EQ" + (eng.S.EqPerGame ? " (change the EQ while it runs to give it its own)" : "");
             eqRow.Children.Add(new TextBlock { Text = eqText, Foreground = Look.Muted, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
             sp.Children.Add(eqRow);
 
+            // v3.34 sound: one of the game presets as this game's own headset EQ
+            var sndRow = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var sndLab = new TextBlock { Text = "Sound:", Foreground = Look.Muted, VerticalAlignment = VerticalAlignment.Center, Width = 46 };
+            DockPanel.SetDock(sndLab, Dock.Left); sndRow.Children.Add(sndLab);
+            string curSnd = eng.GameSoundOf(key), fits = GameSounds.For(key, name);
+            var sounds = new List<string> { NormalSound }; if (curSnd == "") sounds.Add(OwnSound);
+            if (fits != null) sounds.Add(fits); sounds.AddRange(GameSounds.Groups.SelectMany(g => g.Item3).Where(n => n != fits));   // the one that fits comes first
+            var sbox = new ComboBox { Style = (Style)FindResource("Combo"), Width = 220, ItemsSource = sounds, SelectedItem = curSnd == null ? NormalSound : curSnd == "" ? OwnSound : curSnd, IsEnabled = eng.S.EqPerGame, HorizontalAlignment = HorizontalAlignment.Left,
+                ToolTip = "A headset EQ preset while " + name + " runs - your own EQ comes back when it closes" };
+            System.Windows.Automation.AutomationProperties.SetName(sbox, name + " sound");
+            DockPanel.SetDock(sbox, Dock.Left); sndRow.Children.Add(sbox);
+            var sndHint = new TextBlock { Foreground = Look.Muted, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis,
+                Text = !eng.S.EqPerGame ? "turn on \"EQ follows the game\" in Settings" : curSnd == null && fits != null ? fits + " fits this game" : curSnd != null && now ? "on now" : "" };
+            sndRow.Children.Add(sndHint);
+            sbox.SelectionChanged += (s, e) =>
+            {
+                var pick = sbox.SelectedItem as string; if (pick == null || pick == OwnSound) return;
+                if (!eng.SetGameSound(key, pick == NormalSound ? null : pick)) { sndHint.Text = "no headset or speakers found to put it on"; return; }
+                changed(); Dispatcher.BeginInvoke(new Action(Fill));
+            };
+            sp.Children.Add(sndRow);
+
             // v3.14 mic preset: a mic EQ preset while this game runs, your own mic EQ when it closes
             var micRow = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
-            var micLab = new TextBlock { Text = "Mic:", Foreground = Look.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+            var micLab = new TextBlock { Text = "Mic:", Foreground = Look.Muted, VerticalAlignment = VerticalAlignment.Center, Width = 46 };
             DockPanel.SetDock(micLab, Dock.Left); micRow.Children.Add(micLab);
             var names = new List<string> { NormalMic }; names.AddRange(Engine.MicPresetNames());
             string curMic; if (!eng.S.GameMic.TryGetValue(key, out curMic) || !names.Contains(curMic)) curMic = NormalMic;
@@ -169,6 +191,7 @@ namespace HallowMixer
             card.Child = sp;
             return card;
         }
+        const string NormalSound = "My normal EQ", OwnSound = "Its own EQ (yours)";
         const string NormalMic = "My normal mic EQ", NormalChain = "My normal mic chain";
         static string ShortName(string n)
         {

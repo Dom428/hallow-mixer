@@ -68,6 +68,26 @@ namespace HallowMixer
             }
         }
         public static bool Installed { get { return ApoConfigDir != null; } }
+        // v3.34: is Equalizer APO connected and installed on this device? (its own list of devices, read only)
+        public static bool Reaches(string deviceId)
+        {
+            if (deviceId == null || !Connected) return false;
+            return Attached(deviceId);
+        }
+        // Equalizer APO's own effect in the device's effect list (a driver update or another USB port can take it out again)
+        static readonly string[] ApoIds = { "EACD2258-FCAC-4FF4-B36D-419E924A6D79", "EC1CC9CE-FAED-4822-828A-82A81A6F018F" };
+        public static bool HasApo(IEnumerable<object> values) { return values.Any(v => { var s = v is string[] ? string.Join(" ", (string[])v) : v as string; return s != null && ApoIds.Any(id => s.IndexOf(id, StringComparison.OrdinalIgnoreCase) >= 0); }); }
+        public static bool Attached(string deviceId)
+        {
+            try
+            {
+                foreach (var kind in new[] { "Render", "Capture" })
+                    using (var k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\" + kind + "\\" + Guid(deviceId) + @"\FxProperties"))
+                        if (k != null && HasApo(k.GetValueNames().Select(n => k.GetValue(n)))) return true;
+            }
+            catch { }
+            return false;
+        }
         public static bool Connected
         {
             get
@@ -82,8 +102,9 @@ namespace HallowMixer
             get
             {
                 var inst = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\EqualizerAPO", "InstallPath", null) as string;
-                var f = inst == null ? null : Path.Combine(inst, "Configurator.exe");
-                return f != null && File.Exists(f) ? f : null;
+                if (inst == null) return null;
+                // v3.34: newer versions (1.4) call it DeviceSelector.exe - before, Pick devices did nothing there
+                return new[] { "DeviceSelector.exe", "Configurator.exe" }.Select(n => Path.Combine(inst, n)).FirstOrDefault(File.Exists);
             }
         }
 
@@ -229,7 +250,7 @@ namespace HallowMixer
             connectBtn = new Button { Content = "Connect to Equalizer APO", Style = (Style)FindResource("Accent"), Margin = new Thickness(0, 0, 8, 0) };
             connectBtn.Click += (o, e) => { if (Eq.Connect()) { Eq.Write(s.Eq); Status("Connected - your EQ now works."); } else Status("Not connected (the admin prompt was cancelled, or Equalizer APO isn't installed)."); RefreshApo(); };
             configBtn = new Button { Content = "Pick devices", Style = (Style)FindResource("Ghost"), ToolTip = "Opens Equalizer APO's Configurator - tick the devices EQ should work on, then restart the PC." };
-            configBtn.Click += (o, e) => { var c = Eq.Configurator; if (c != null) try { Process.Start(new ProcessStartInfo(c) { UseShellExecute = true, Verb = "runas" }); } catch { } };
+            configBtn.Click += (o, e) => { var c = Eq.Configurator; if (c == null) Status("Couldn't find Equalizer APO's device picker - open it from the Start menu (Device Selector or Configurator)."); else try { Process.Start(new ProcessStartInfo(c) { UseShellExecute = true, Verb = "runas" }); } catch { } };
             ab.Children.Add(connectBtn); ab.Children.Add(configBtn);
             sp.Children.Add(ab);
 
@@ -250,6 +271,8 @@ namespace HallowMixer
             modeG.Click += (o, e) => SetMode(false); modeP.Click += (o, e) => SetMode(true);
             mr.Children.Add(modeG); mr.Children.Add(modeP);
             sp.Children.Add(mr);
+            groupRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };   // v3.34
+            sp.Children.Add(groupRow);
             presetRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
             sp.Children.Add(presetRow);
             myRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };   // v3.19 your own presets, import / export, A/B
@@ -317,7 +340,15 @@ namespace HallowMixer
         void RefreshApo()
         {
             bool inst = Eq.Installed, conn = inst && Eq.Connected;
-            apoText.Text = !inst ? "EQ works through an EQ engine, Equalizer APO (free, open source). It isn't installed yet - get it from equalizerapo.sourceforge.io, tick your headset and mic in its Configurator, restart, then come back here."
+            var dev = device.SelectedItem as AudioDevice; bool missing = conn && dev != null && !Snap.On && !Eq.Attached(dev.Id);   // v3.34 say it when EQ can't be heard here
+            ShowApo(inst, conn, missing ? dev.Name : null);
+        }
+        public void ShowApo(bool inst, bool conn, string missingOn)
+        {
+            apoText.Foreground = missingOn != null ? Look.Text : Look.Muted; apoText.FontWeight = missingOn != null ? FontWeights.SemiBold : FontWeights.Normal;
+            configBtn.Style = (Style)FindResource(missingOn != null ? "Accent" : "Ghost");
+            apoText.Text = missingOn != null ? "EQ does nothing on this device yet: the EQ engine isn't on " + missingOn + ". Click Pick devices, tick it, then restart the PC."
+                : !inst ? "EQ works through an EQ engine, Equalizer APO (free, open source). It isn't installed yet - get it from equalizerapo.sourceforge.io, tick your headset and mic in its Configurator, restart, then come back here."
                 : !conn ? "Equalizer APO is installed. Click Connect once (it asks for admin) so Hallow Mixer can control it - this also removes its demo settings."
                 : "The EQ engine is connected. Only devices ticked in its Configurator get EQ - use Pick devices to add more (needs a restart).";
             connectBtn.Visibility = inst && !conn ? Visibility.Visible : Visibility.Collapsed;
@@ -347,6 +378,7 @@ namespace HallowMixer
         void LoadDevice()
         {
             var st = Cur(); if (st == null) return;
+            if (configBtn != null) RefreshApo();
             loading = true;
             onSwitch.IsChecked = st.On;
             for (int i = 0; i < 10; i++) { bands[i].Value = st.Gains[i]; vals[i].Text = (st.Gains[i] > 0 ? "+" : "") + st.Gains[i]; }
@@ -362,11 +394,13 @@ namespace HallowMixer
             peq.Visibility = pm ? Visibility.Visible : Visibility.Collapsed;
             modeG.Style = (Style)FindResource(pm ? "Pick" : "PickOn"); modeP.Style = (Style)FindResource(pm ? "PickOn" : "Pick");
             loading = false;
-            presetRow.Children.Clear();
+            presetRow.Children.Clear(); FillGroups(st);
             if (pm)
             {
                 peq.Load(st.PBands);
-                foreach (var kv in st.Capture ? PEq.MicPresets : PEq.OutPresets)
+                IEnumerable<KeyValuePair<string, PBand[]>> show = PEq.MicPresets;
+                if (!st.Capture) show = SoundGroup(st).Item3.Select(n => new KeyValuePair<string, PBand[]>(n, PEq.OutPresets[n]));   // v3.34 one group at a time
+                foreach (var kv in show)
                 {
                     var name = kv.Key; var pb = kv.Value;
                     var b = new Button { Content = name, Style = (Style)FindResource(st.Preset == name ? "PickOn" : "Pick"), Margin = new Thickness(0, 0, 6, 6) };
@@ -380,7 +414,7 @@ namespace HallowMixer
                 var flat = new Button { Content = "Reset", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 6, 6), ToolTip = "Back to 5 empty bands" };
                 flat.Click += (o, e) => { var cur = Cur(); cur.PBands = PEq.FromGraphic(null); cur.Preset = "Flat"; Changed(); LoadDevice(); };
                 presetRow.Children.Add(flat);
-                Status(st.Capture ? "Mic EQ changes what Discord and games hear from you." : "Game presets lift footsteps and reloads and trim boomy lows.");
+                Status(st.Capture ? "Mic EQ changes what Discord and games hear from you." : SoundGroup(st).Item1 + ": " + SoundGroup(st).Item2 + ". Starting points - drag the dots to taste.");
                 return;
             }
             var presets = st.Capture ? Eq.MicPresets : Eq.OutPresets;
@@ -402,8 +436,27 @@ namespace HallowMixer
 
         void Changed() { writeTimer.Stop(); writeTimer.Start(); }
 
+        // v3.34 the presets come in groups (Shooters / Other games / Music & film), one shown at a time; opens on the group of the one in use
+        string group;
+        Tuple<string, string, string[]> SoundGroup(EqState st) { return GameSounds.Groups.FirstOrDefault(g => g.Item1 == group) ?? GameSounds.GroupOf(st.Preset); }
+        void FillGroups(EqState st)
+        {
+            groupRow.Children.Clear();
+            groupRow.Visibility = st.Param && st.PBands != null && !st.Capture ? Visibility.Visible : Visibility.Collapsed;
+            if (groupRow.Visibility != Visibility.Visible) return;
+            foreach (var g in GameSounds.Groups)
+            {
+                var name = g.Item1; bool on = SoundGroup(st).Item1 == name;
+                var b = new Button { Content = name, Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 4, 0), FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal, Opacity = on ? 1 : 0.7 };
+                System.Windows.Automation.AutomationProperties.SetName(b, name + " presets" + (on ? ", showing" : ""));
+                b.Click += (o, e) => { group = name; LoadDevice(); };
+                groupRow.Children.Add(b);
+            }
+        }
+        public void SnapGroup(string name) { Cur().Param = true; if (Cur().PBands == null) Cur().PBands = PEq.FromGraphic(null); group = name; LoadDevice(); }
+
         // ---- v3.19 your own presets, import / export / paste, A/B compare
-        WrapPanel myRow;
+        WrapPanel myRow; StackPanel groupRow;
         readonly Dictionary<string, EqState> abOther = new Dictionary<string, EqState>(); readonly HashSet<string> abOnA = new HashSet<string>();
         string CurId() { var d = device.SelectedItem as AudioDevice; return d == null ? null : d.Id; }
         Button MyBtn(string text, string tip, Action click)

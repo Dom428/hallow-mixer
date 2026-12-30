@@ -22,14 +22,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Mixer")]
 [assembly: AssemblyProduct("Hallow Mixer")]
 [assembly: AssemblyDescription("Per-app volume mixer: game, chat, music, media")]
-[assembly: AssemblyVersion("3.33.0.0")]
-[assembly: AssemblyFileVersion("3.33.0.0")]
+[assembly: AssemblyVersion("3.34.0.0")]
+[assembly: AssemblyFileVersion("3.34.0.0")]
 
 namespace HallowMixer
 {
     public static class Program
     {
-        public const string Version = "3.33";
+        public const string Version = "3.34";
         public static List<CliCommand> StartupCommands = new List<CliCommand>();
         public static string HubApp = "Hub";
         public static string DataDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HallowMixer");
@@ -312,6 +312,7 @@ namespace HallowMixer
             LocationChanged += placeChanged; StateChanged += placeChanged; SizeChanged += (s, e) => placeChanged(s, EventArgs.Empty);
             SetupTray();
             eng.MicDevice = ShareMic;
+            if (!Snap.On) eng.EndGameEq();   // v3.34 cut off mid-game last time: your own EQ first
             if (Snap.On) FakeApps(); else eng.Refresh();   // v3.23 snapshots use made-up apps, never the real sound streams
             eng.LevelsSwitched = false; RebuildApps(); LoadValues(); UpdateDefaults();
             meterTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) }; meterTimer.Tick += (s, e) => TickMeters(); meterTimer.Start();
@@ -333,6 +334,7 @@ namespace HallowMixer
                 if (eng.LevelsSwitched) { eng.LevelsSwitched = false; LoadValues(); Status(eng.LevelsNote); AutoLog.Note("game-levels", eng.LevelsNote + " (Settings > \"Remember my levels for each game\")."); if (eng.S.Overlay) osd.Flash(eng.LevelsNote, -1); }
                 if (eng.EqSwitched) { eng.EqSwitched = false; if (eqWin != null && eqWin.IsLoaded) eqWin.Reload(); }
                 if (eng.MicNote != null) { Status(eng.MicNote); eng.MicNote = null; }
+                UpdateSoundNotice();   // v3.34
                 if (gamesWin != null && gamesWin.IsLoaded && eng.CurrentGame != shownGame) { shownGame = eng.CurrentGame; gamesWin.Fill(); }
             };
             refreshTimer.Start();
@@ -567,7 +569,7 @@ namespace HallowMixer
             gamesTab = tab("GAMES", "Each game's saved levels and EQ");
             gamesTab.Click += (s, e) =>
             {
-                if (gamesWin == null || !gamesWin.IsLoaded) { gamesWin = new GamesWindow(eng, () => { LoadValues(); if (eqWin != null && eqWin.IsLoaded) eqWin.Reload(); }) { Owner = this }; TabOpen(gamesTab, gamesWin); gamesWin.Show(); }
+                if (gamesWin == null || !gamesWin.IsLoaded) { gamesWin = new GamesWindow(eng, () => { LoadValues(); UpdateSoundNotice(); if (eqWin != null && eqWin.IsLoaded) eqWin.Reload(); }) { Owner = this }; TabOpen(gamesTab, gamesWin); gamesWin.Show(); }
                 else { gamesWin.Fill(); gamesWin.Activate(); }
             };
             appsTab = tab("APPS", "App rules: each app's channel, start level and output - also for apps that aren't running");
@@ -696,6 +698,7 @@ namespace HallowMixer
             micNotice = Notice("microphone-slash", "#F05A8C", micNoticeText, un);
             sp.Children.Add(micNotice);
             sp.Children.Add(BuildHushNotice());   // v3.31
+            sp.Children.Add(BuildSoundNotice());   // v3.34
             return sp;
         }
         // Every 2 s and after mic changes. Also keeps the Mic strip's button in step when Windows (or another app) mutes the mic.
@@ -810,7 +813,9 @@ namespace HallowMixer
             var smart = sw("Only for real talking (ignore join/leave sounds, pings and short noises)", eng.S.SmartDuck, v => eng.S.SmartDuck = v);
             smart.Margin = new Thickness(52, 0, 0, 6);
             sw("Remember my levels for each game (they come back when the game starts)", eng.S.PerGame, v => eng.S.PerGame = v);
-            sw("EQ follows the game (each game remembers its headset EQ)", eng.S.EqPerGame, v => eng.S.EqPerGame = v);
+            sw("EQ follows the game (each game remembers its headset EQ)", eng.S.EqPerGame, v => { eng.SetEqPerGame(v); UpdateSoundNotice(); });
+            var sug = sw("Suggest a sound that fits when a game starts for the first time", eng.S.SuggestSound, v => { eng.S.SuggestSound = v; if (!v) eng.Offer = null; UpdateSoundNotice(); });   // v3.34
+            sug.Margin = new Thickness(52, 0, 0, 6);
             // v3.21 Smart Volume: per channel
             sp.Children.Add(new TextBlock { Text = "Smart Volume - even out loud and quiet moments (loud ads and explosions down, quiet talking up):", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 2) });
             var lvp = new WrapPanel { Margin = new Thickness(52, 0, 0, 6) };
@@ -2594,7 +2599,7 @@ namespace HallowMixer
             exiting = true; StopApi();
             try { if (hubTimer != null) hubTimer.Dispose(); } catch { }
             try { side.Stop(); loud.Stop(); } catch { }
-            try { eng.EndGameMic(); } catch { }
+            try { eng.EndGameMic(); eng.EndGameEq(); } catch { }
             try { eng.S.Save(); eng.ResetAllApps(); } catch { }
             var h = new WindowInteropHelper(this).Handle; for (int i = 1; i <= 19; i++) UnregisterHotKey(h, i);
             tray.Visible = false; tray.Dispose();
