@@ -31,7 +31,7 @@ namespace HallowMixer
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             var dp = new DockPanel { Margin = new Thickness(22, 16, 22, 16) };
             var head = new StackPanel(); DockPanel.SetDock(head, Dock.Top);
-            head.Children.Add(new TextBlock { Text = "App rules", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = Accent.Ink });
+            head.Children.Add(new TextBlock { Text = "App rules", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = Look.Text });
             head.Children.Add(new TextBlock { Text = "Where each app goes and how loud it starts - also for apps that aren't running. \"Starts at\" puts the app back to that level every time it starts, whatever you changed it to last time.",
                 Foreground = Look.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 10) });
             var addRow = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
@@ -97,7 +97,7 @@ namespace HallowMixer
         UIElement Row(string key, List<AudioDevice> outs)
         {
             var name = eng.AppName(key); bool running = eng.AppRunning(key);
-            var card = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(8), Padding = new Thickness(16, 10, 16, 12), Margin = new Thickness(0, 0, 0, 8) };
+            var card = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 10, 16, 12), Margin = new Thickness(0, 0, 0, 8) };
             System.Windows.Automation.AutomationProperties.SetName(card, name);
             var sp = new StackPanel();
             var top = new DockPanel();

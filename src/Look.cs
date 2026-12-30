@@ -86,9 +86,9 @@ namespace HallowMixer
             while (Contrast(x, bg) < min && l > 0) { l = Math.Max(0, l - 0.01); x = FromHsl(h, s, l); }
             return x;
         }
-        public static readonly Color White = Color.FromRgb(0xFF, 0xFF, 0xFF), Ink0 = Color.FromRgb(0x1E, 0x1A, 0x26);
+        public static readonly Color White = Color.FromRgb(0xFF, 0xFF, 0xFF), Ink0 = Color.FromRgb(0x16, 0x18, 0x1C);
         // v3.26 the darkest light surface text can sit on (Panel 2 / hover): inks are darkened against it, so they pass on #F6F4FA and white too
-        public static readonly Color Surface2 = Color.FromRgb(0xEE, 0xEA, 0xF5);
+        public static readonly Color Surface2 = Color.FromRgb(0xEB, 0xED, 0xF1);
         // the accent (or a channel colour) for text, thin lines and icons: as it is on dark, darkened to 4.5:1 on #EEEAF5 in light mode
         public static Color InkOf(Color c) { return IsLight ? TextAccent(c) : c; }
         public static Color TextAccent(Color c) { return Darken(c, Surface2, 4.5); }
@@ -103,13 +103,13 @@ namespace HallowMixer
         static Color C(string hex) { return (Color)ColorConverter.ConvertFromString(hex); }
         public static readonly Dictionary<string, string[]> Palette = new Dictionary<string, string[]>
         {
-            { "Bg",         new[] { "#16121C", "#F6F4FA" } },
-            { "Panel",      new[] { "#211B2A", "#FFFFFF" } },
-            { "PanelHi",    new[] { "#2E2639", "#EEEAF5" } },
-            { "Line",       new[] { "#3A3248", "#DAD3E6" } },
-            { "Text",       new[] { "#ECE8F4", "#1E1A26" } },
-            { "Muted",      new[] { "#8F88A0", "#6B6478" } },
-            { "Soft",       new[] { "#CFC8DC", "#3D3649" } },   // v3.30 ghost buttons' text (Hallow Hub 2.28): between Text and Muted
+            { "Bg",         new[] { "#0F1114", "#F5F6F8" } },
+            { "Panel",      new[] { "#16191D", "#FFFFFF" } },
+            { "PanelHi",    new[] { "#1F2329", "#EBEDF1" } },
+            { "Line",       new[] { "#292E35", "#D9DDE3" } },
+            { "Text",       new[] { "#ECEEF1", "#16181C" } },
+            { "Muted",      new[] { "#8F959F", "#5F6570" } },
+            { "Soft",       new[] { "#C8CCD3", "#363B44" } },   // v3.30 ghost buttons' text (Hallow Hub 2.28): between Text and Muted
             { "Lilac",      new[] { "#A98BE0", "#7A5CC0" } },
             { "Green",      new[] { "#6CCB7A", "#1E8E4F" } },
             { "Amber",      new[] { "#E8C547", "#A66A00" } },
@@ -118,36 +118,37 @@ namespace HallowMixer
             { "AmberText",  new[] { "#E8C547", "#8F5B00" } },
             { "RedLine",    new[] { "#E05A64", "#A82B36" } },
             { "OnRed",      new[] { "#ECE8F4", "#FFFFFF" } },   // text/icon on a red (muted) button
-            { "Field",      new[] { "#241E2E", "#FFFFFF" } },   // settings flyout, text boxes, combo pop-ups
-            { "BtnBg",      new[] { "#2A2333", "#EEEAF5" } },
-            { "BtnLineHi",  new[] { "#55496A", "#B9AECB" } },
-            { "Hover",      new[] { "#FFFFFF", "#2A1F3D" } },   // the see-through hover/press overlay on buttons
-            { "Track",      new[] { "#3A3248", "#DAD3E6" } },   // slider, empty part
-            { "MiniTrack",  new[] { "#352D42", "#E1DBEB" } },
-            { "Knob",       new[] { "#ECE8F4", "#FFFFFF" } },
-            { "KnobHi",     new[] { "#FFFFFF", "#F6F4FA" } },
-            { "KnobRing",   new[] { "#16121C", "#8A809C" } },
-            { "MiniKnob",   new[] { "#DCD7E6", "#FFFFFF" } },
+            { "Field",      new[] { "#1A1D22", "#FFFFFF" } },   // settings flyout, text boxes, combo pop-ups
+            { "BtnBg",      new[] { "#1F2329", "#EBEDF1" } },
+            { "BtnLineHi",  new[] { "#454C56", "#B4BAC4" } },
+            { "Hover",      new[] { "#FFFFFF", "#16181C" } },   // the see-through hover/press overlay on buttons
+            { "Track",      new[] { "#262A31", "#DADEE4" } },   // slider, empty part
+            { "MiniTrack",  new[] { "#262A31", "#E0E3E8" } },
+            { "Knob",       new[] { "#ECEEF1", "#FFFFFF" } },
+            { "FadeLine",   new[] { "#FFFFFF", "#16181C" } },   // v3.36 the fader's line
+            { "KnobHi",     new[] { "#FFFFFF", "#F5F6F8" } },
+            { "KnobRing",   new[] { "#0F1114", "#7D838E" } },
+            { "MiniKnob",   new[] { "#DADDE2", "#FFFFFF" } },
             { "ScrollBack", new[] { "#14FFFFFF", "#12000000" } },
-            { "Thumb",      new[] { "#4A4058", "#C6BDD5" } },
-            { "ThumbHi",    new[] { "#6A5E7C", "#A99EBC" } },
-            { "ThumbDrag",  new[] { "#8F88A0", "#8A809C" } },
-            { "SwitchOff",  new[] { "#58566A", "#8E85A0" } },
-            { "SwitchKnob", new[] { "#CDCAD6", "#FFFFFF" } },
+            { "Thumb",      new[] { "#3A4048", "#C3C8D0" } },
+            { "ThumbHi",    new[] { "#565D68", "#A3A9B4" } },
+            { "ThumbDrag",  new[] { "#8F959F", "#7D838E" } },
+            { "SwitchOff",  new[] { "#555B66", "#7D838E" } },
+            { "SwitchKnob", new[] { "#D3D6DB", "#FFFFFF" } },
             { "SwitchOn",   new[] { "#6ED28C", "#1E8E4F" } },
-            { "ComboHi",    new[] { "#3A3248", "#E6E1EF" } },
-            { "Card",       new[] { "#271F31", "#FFFFFF" } },   // an app inside a channel
-            { "CardHi",     new[] { "#2E2539", "#F3F0F8" } },
-            { "CardLine",   new[] { "#30283C", "#E3DDEC" } },
-            { "BarLine",    new[] { "#2C2538", "#E3DDEC" } },
-            { "Dim",        new[] { "#5A5168", "#C4BDD0" } },   // a muted app's slider
-            { "MeterBack",  new[] { "#2A2333", "#ECE8F3" } },
-            { "Plot",       new[] { "#1E1926", "#FFFFFF" } },   // the parametric EQ's graph
-            { "PlotGrid",   new[] { "#2E2838", "#ECE8F3" } },
-            { "PlotZero",   new[] { "#4A4258", "#C6BDD5" } },
-            { "PlotLabel",  new[] { "#6E6680", "#6B6478" } },
-            { "Hint",       new[] { "#8C84A0", "#6B6478" } },
-            { "MiniShell",  new[] { "#F01C1724", "#F5FFFFFF" } },
+            { "ComboHi",    new[] { "#2A2F37", "#E2E5EA" } },
+            { "Card",       new[] { "#1A1D22", "#FFFFFF" } },   // an app inside a channel
+            { "CardHi",     new[] { "#21252B", "#F1F3F6" } },
+            { "CardLine",   new[] { "#252A30", "#E0E3E8" } },
+            { "BarLine",    new[] { "#22262C", "#E0E3E8" } },
+            { "Dim",        new[] { "#4A505A", "#BFC4CC" } },   // a muted app's slider
+            { "MeterBack",  new[] { "#1D2025", "#E6E9ED" } },
+            { "Plot",       new[] { "#14171A", "#FFFFFF" } },   // the parametric EQ's graph
+            { "PlotGrid",   new[] { "#23272D", "#E9EBEF" } },
+            { "PlotZero",   new[] { "#3D434C", "#C3C8D0" } },
+            { "PlotLabel",  new[] { "#7E848F", "#5F6570" } },
+            { "Hint",       new[] { "#8F959F", "#5F6570" } },
+            { "MiniShell",  new[] { "#F014171A", "#F5FFFFFF" } },
         };
         static readonly Dictionary<string, SolidColorBrush> shared = new Dictionary<string, SolidColorBrush>();
         static Look() { foreach (var k in Palette) shared[k.Key] = new SolidColorBrush(C(k.Value[0])); }

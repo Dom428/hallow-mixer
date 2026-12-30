@@ -27,7 +27,7 @@ namespace HallowMixer
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             var dp = new DockPanel { Margin = new Thickness(22, 16, 22, 16) };
             var head = new StackPanel(); DockPanel.SetDock(head, Dock.Top);
-            head.Children.Add(new TextBlock { Text = "Game profiles", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = Accent.Ink });
+            head.Children.Add(new TextBlock { Text = "Game profiles", FontSize = 20, FontWeight = FontWeights.Bold, Foreground = Look.Text });
             head.Children.Add(new TextBlock { Text = "Each game's own levels, sound and mic preset come back when it starts. Change them here, or forget a game to start fresh.",
                 Foreground = Look.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 12) });
             dp.Children.Add(head);
@@ -71,7 +71,7 @@ namespace HallowMixer
         UIElement Card(string key)
         {
             var name = NameOf(key); bool now = key == eng.CurrentGame;
-            var card = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(8), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 10) };
+            var card = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 10) };
             System.Windows.Automation.AutomationProperties.SetName(card, name);
             var sp = new StackPanel();
             var top = new DockPanel();

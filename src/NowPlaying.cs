@@ -134,7 +134,7 @@ namespace HallowMixer
 
         public NowBar(bool compact)
         {
-            Background = Look.Panel; CornerRadius = new CornerRadius(8);
+            Background = Look.Panel; CornerRadius = new CornerRadius(14);
             Padding = compact ? new Thickness(10, 6, 8, 6) : new Thickness(16, 8, 12, 8);
             Visibility = Visibility.Collapsed;
             var dp = new DockPanel();
@@ -181,7 +181,7 @@ namespace HallowMixer
 
         public NowCard()
         {
-            CornerRadius = new CornerRadius(8); Padding = new Thickness(8, 6, 6, 4); Margin = new Thickness(0, 0, 0, 6);   // v3.30 no outline
+            CornerRadius = new CornerRadius(14); Padding = new Thickness(8, 6, 6, 4); Margin = new Thickness(0, 0, 0, 6);   // v3.30 no outline
             Visibility = Visibility.Collapsed;
             var g = new Grid();
             for (int i = 0; i < 3; i++) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

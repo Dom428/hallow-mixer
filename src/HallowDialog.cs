@@ -81,7 +81,7 @@ namespace HallowMixer
 
         FrameworkElement Build(FrameworkElement at)
         {
-            var card = new Border { Background = Res(at, "Panel", "#211E2A"), CornerRadius = new CornerRadius(10), Padding = new Thickness(22, 20, 22, 18),
+            var card = new Border { Background = Res(at, "Panel", "#211E2A"), CornerRadius = new CornerRadius(18), Padding = new Thickness(22, 20, 22, 18),
                 MaxWidth = 440, Margin = new Thickness(16), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var sp = new StackPanel();
             var head = new TextBlock { Text = Title, FontSize = 16, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Foreground = Res(at, "Text", "#ECE8F4") };

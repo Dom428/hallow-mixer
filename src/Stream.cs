@@ -33,7 +33,7 @@ namespace HallowMixer
             applyTimer.Tick += async (o, e) => { applyTimer.Stop(); eng.S.Save(); if (obs.Connected) await StreamMix.Apply(obs, eng.S, null); };
 
             var sp = new StackPanel { Margin = new Thickness(20, 16, 20, 16) };
-            sp.Children.Add(new TextBlock { Text = "Stream", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Accent.Ink });
+            sp.Children.Add(new TextBlock { Text = "Stream", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Look.Text });
             sp.Children.Add(new TextBlock { Text = "A separate mix for your stream through OBS: viewers can hear less music, louder chat or no game - without changing what you hear.",
                 TextWrapping = TextWrapping.Wrap, Foreground = Look.Muted, Margin = new Thickness(0, 4, 0, 12) });
 
@@ -70,14 +70,14 @@ namespace HallowMixer
             DockPanel.SetDock(setupBtn, Dock.Right); mh.Children.Insert(0, setupBtn);
             sp.Children.Add(mh);
             mixRows = new StackPanel();
-            sp.Children.Add(new Border { Background = Look.Panel, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 8, 12, 8), Child = mixRows });
+            sp.Children.Add(new Border { Background = Look.Panel, CornerRadius = new CornerRadius(14), Padding = new Thickness(12, 8, 12, 8), Child = mixRows });
 
             // ---- scenes
             sp.Children.Add(new TextBlock { Text = "Presets per scene", FontSize = 15, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 16, 0, 2) });
             sp.Children.Add(new TextBlock { Text = "When OBS switches to a scene, your levels switch to its preset (e.g. Just Chatting = Chill, BRB = music up).",
                 TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = Look.Muted, Margin = new Thickness(0, 0, 0, 8) });
             sceneRows = new StackPanel();
-            sp.Children.Add(new Border { Background = Look.Panel, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 8, 12, 8), Child = sceneRows });
+            sp.Children.Add(new Border { Background = Look.Panel, CornerRadius = new CornerRadius(14), Padding = new Thickness(12, 8, 12, 8), Child = sceneRows });
 
             status = new TextBlock { Foreground = Look.Muted, FontSize = 11.5, Margin = new Thickness(0, 10, 0, 0), TextWrapping = TextWrapping.Wrap };
             sp.Children.Add(status);

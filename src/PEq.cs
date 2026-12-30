@@ -197,7 +197,7 @@ namespace HallowMixer
                 var b = bands[sel]; b.Q = Math.Round(Math.Max(0.3, Math.Min(10, b.Q * (e.Delta > 0 ? 1.15 : 1 / 1.15))) * 100) / 100;
                 e.Handled = true; Redraw(); Sync(); Fire();
             };
-            Children.Add(new Border { CornerRadius = new CornerRadius(8), Background = Look.Get("Plot"), BorderBrush = Look.Get("CardLine"), BorderThickness = new Thickness(1), Padding = new Thickness(6), Child = plot });
+            Children.Add(new Border { CornerRadius = new CornerRadius(14), Background = Look.Get("Plot"), BorderBrush = Look.Get("CardLine"), BorderThickness = new Thickness(1), Padding = new Thickness(6), Child = plot });
 
             hint = new TextBlock { Text = "Drag a dot: left/right = pitch, up/down = boost or cut. Scroll = narrow/wide. Double-click empty space = new band.",
                 Foreground = Look.Get("Hint"), FontSize = 11, Margin = new Thickness(0, 6, 0, 8), TextWrapping = TextWrapping.Wrap };

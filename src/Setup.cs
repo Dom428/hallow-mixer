@@ -160,14 +160,14 @@ namespace HallowMixer
         {
             page.Children.Clear();
             var sp = new StackPanel();
-            sp.Children.Add(new TextBlock { Text = title, FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Accent.Ink });
+            sp.Children.Add(new TextBlock { Text = title, FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Look.Text });
             if (sub != null) sp.Children.Add(new TextBlock { Text = sub, Foreground = Look.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 16) });
             page.Children.Add(sp);
             return sp;
         }
         Border Card(string title, string text, bool enabled, Action click)
         {
-            var b = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(10), Padding = new Thickness(18, 14, 18, 14), Margin = new Thickness(0, 0, 0, 8),
+            var b = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(14), Padding = new Thickness(18, 14, 18, 14), Margin = new Thickness(0, 0, 0, 8),
                 Cursor = enabled ? Cursors.Hand : Cursors.Arrow, Opacity = enabled ? 1 : 0.45 };
             var sp = new StackPanel();
             sp.Children.Add(new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeights.SemiBold });

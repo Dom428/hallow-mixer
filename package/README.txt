@@ -74,6 +74,8 @@ WHAT IT DOES
   A short sound plays when your mic mutes or unmutes (like Discord's; not for push-to-talk) - Settings > Mic to turn it off.
   Settings > Mic > Release delay: how long push-to-talk stays on after you let go (0-1000 ms, 250 by default).
   F1 (or ... > Keyboard shortcuts) lists every hotkey and says which ones another app took.
+- New look (3.36): neutral black or clean white, rounder corners, the pages as icons in a bar on the left (hover for the name),
+  and wide volume bars with the live level inside. Drag the line or click anywhere in the bar.
 - Clear mic (3.35): Mic > Discord-ready removes keyboard, fan and room noise, evens out your voice and softens sharp s sounds. The EQ engine
   (Equalizer APO) has to be ticked on your mic: EQ > Pick devices, then restart. Details per stage are in the EQ window under your mic.
 - A sound for each game (3.34): the first time a game Mixer knows starts, a bar offers the EQ preset that fits. It is only on while that game

@@ -153,7 +153,7 @@ namespace HallowMixer
                 r = FamilyAnswer("mute chat on"); ok(eng.Chan("chat").Muted && r.Contains("Chat muted"), "pipe \"mute chat on\": " + r);
                 r = FamilyAnswer("unmute chat"); ok(!eng.Chan("chat").Muted && r.Contains("Chat on"), "pipe \"unmute chat\": " + r);
                 ok(FamilyAnswer("level xbox 10").StartsWith("error no channel"), "pipe \"level xbox 10\" -> error, nothing changes");
-                ok(FamilyAnswer("frobnicate") == "error unknown command" && FamilyAnswer("ping").StartsWith("ok {\"app\":\"Mixer\",\"version\":\"3.35\""), "old pipe answers unchanged (ping, unknown)");
+                ok(FamilyAnswer("frobnicate") == "error unknown command" && FamilyAnswer("ping").StartsWith("ok {\"app\":\"Mixer\",\"version\":\"3.36\""), "old pipe answers unchanged (ping, unknown)");
                 FamilyAnswer("level game " + volBefore);
                 foreach (var kv in before) eng.Chan(kv.Key).Muted = kv.Value;
                 LoadValues();

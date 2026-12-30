@@ -257,7 +257,7 @@ namespace HallowMixer
 
             var sp = new StackPanel { Margin = new Thickness(20, 16, 20, 16) };
             var head = new DockPanel();
-            var eqIcon = Icons.Make("sliders", 20, Accent.Ink); eqIcon.Margin = new Thickness(0, 0, 10, 0); var eqT = new StackPanel { Orientation = Orientation.Horizontal }; eqT.Children.Add(eqIcon); eqT.Children.Add(new TextBlock { Text = "EQ", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Accent.Ink }); head.Children.Add(eqT);
+            var eqIcon = Icons.Make("sliders", 20, Look.Text); eqIcon.Margin = new Thickness(0, 0, 10, 0); var eqT = new StackPanel { Orientation = Orientation.Horizontal }; eqT.Children.Add(eqIcon); eqT.Children.Add(new TextBlock { Text = "EQ", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Accent.Ink }); head.Children.Add(eqT);
             sp.Children.Add(head);
             apoText = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Look.Muted, Margin = new Thickness(0, 4, 0, 8) };
             sp.Children.Add(apoText);
@@ -323,7 +323,7 @@ namespace HallowMixer
                 DockPanel.SetDock(name, Dock.Bottom); DockPanel.SetDock(vals[i], Dock.Top);
                 col.Children.Add(name); col.Children.Add(vals[i]);
                 int band = i;
-                bands[i] = new Slider { Style = (Style)FindResource("VFader"), Minimum = -12, Maximum = 12, SmallChange = 1, LargeChange = 3, Foreground = Accent.Brush,
+                bands[i] = new Slider { Style = (Style)FindResource("VBand"), Minimum = -12, Maximum = 12, SmallChange = 1, LargeChange = 3, Foreground = Accent.Brush,
                     HorizontalAlignment = HorizontalAlignment.Center, IsSnapToTickEnabled = true, TickFrequency = 1, ToolTip = Eq.BandNames[i] + " Hz (scroll or drag, double-click = 0)" };
                 bands[i].ValueChanged += (o, e) =>
                 {
@@ -337,7 +337,7 @@ namespace HallowMixer
                 col.Children.Add(bands[i]);
                 Grid.SetColumn(col, i); grid.Children.Add(col);
             }
-            shell = new Border { CornerRadius = new CornerRadius(8), Background = Look.Panel, Child = grid, Padding = new Thickness(6) };
+            shell = new Border { CornerRadius = new CornerRadius(14), Background = Look.Panel, Child = grid, Padding = new Thickness(6) };
             sp.Children.Add(shell);
             peq = new PEqEditor { Visibility = Visibility.Collapsed };
             peq.Changed = () => { var st = Cur(); if (st == null) return; st.Preset = "Custom"; if (!st.On) { st.On = true; onSwitch.IsChecked = true; } Changed(); };
@@ -632,7 +632,7 @@ namespace HallowMixer
             limCeil = slider(lc, "Ceiling", -24, 0, "dB", (c, v) => c.LimCeil = v);
             Grid.SetColumn(cc, 1); Grid.SetColumn(lc, 2); g.Children.Add(gc); g.Children.Add(cc); g.Children.Add(lc);
             sp.Children.Add(g);
-            chainPanel = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 10, 14, 8), Margin = new Thickness(0, 0, 0, 12), Child = sp, Visibility = Visibility.Collapsed };
+            chainPanel = new Border { Background = Look.Panel, CornerRadius = new CornerRadius(14), Padding = new Thickness(14, 10, 14, 8), Margin = new Thickness(0, 0, 0, 12), Child = sp, Visibility = Visibility.Collapsed };
             return chainPanel;
         }
         void LoadChain(EqState st)

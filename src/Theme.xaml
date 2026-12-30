@@ -5,13 +5,13 @@
     <!-- v3.25 light / dark: every colour is a DynamicResource. These are the dark values; Look.cs puts the live ones
          (dark or light) into the app's resources, so open windows recolour at once. -->
     <h:IconConv x:Key="IconConv"/><h:IconVis x:Key="IconVis"/><h:LabelVis x:Key="LabelVis"/><h:IconGap x:Key="IconGap"/>
-    <SolidColorBrush x:Key="Bg" Color="#16121C"/>
-    <SolidColorBrush x:Key="Panel" Color="#211B2A"/>
-    <SolidColorBrush x:Key="PanelHi" Color="#2E2639"/>
-    <SolidColorBrush x:Key="Line" Color="#3A3248"/>
-    <SolidColorBrush x:Key="Text" Color="#ECE8F4"/>
-    <SolidColorBrush x:Key="Muted" Color="#8F88A0"/>
-    <SolidColorBrush x:Key="Soft" Color="#CFC8DC"/>
+    <SolidColorBrush x:Key="Bg" Color="#0F1114"/>
+    <SolidColorBrush x:Key="Panel" Color="#16191D"/>
+    <SolidColorBrush x:Key="PanelHi" Color="#1F2329"/>
+    <SolidColorBrush x:Key="Line" Color="#292E35"/>
+    <SolidColorBrush x:Key="Text" Color="#ECEEF1"/>
+    <SolidColorBrush x:Key="Muted" Color="#8F959F"/>
+    <SolidColorBrush x:Key="Soft" Color="#C8CCD3"/>
 <!-- v3.17: AccentBrush / AccentHiBrush / AccentTextBrush are put in by the app (the Hallow accent, live) -->
 
     <Style x:Key="Knob" TargetType="Thumb">
@@ -42,7 +42,10 @@
         </Setter>
     </Style>
     <!-- Vertical channel fader: coloured below the knob (the slider's Foreground), dark above. -->
-    <Style x:Key="VFader" TargetType="Slider">
+    <!-- v3.36 Graphite: a wide rounded bar. The level meter is drawn behind it (App.cs FaderBlock); the part under the line is
+         the channel colour, see-through, so the meter shows in full colour inside it. The white line is the handle. -->
+    <!-- the EQ window's slim band sliders -->
+    <Style x:Key="VBand" TargetType="Slider">
         <Setter Property="Orientation" Value="Vertical"/>
         <Setter Property="Minimum" Value="0"/><Setter Property="Maximum" Value="100"/>
         <Setter Property="SmallChange" Value="1"/><Setter Property="LargeChange" Value="10"/>
@@ -55,6 +58,65 @@
                         <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Bar}" Command="Slider.IncreaseLarge" Width="8" Background="{DynamicResource Track}"/></Track.IncreaseRepeatButton>
                         <Track.Thumb><Thumb Style="{StaticResource Knob}"/></Track.Thumb>
                     </Track>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="FadeThumb" TargetType="Thumb">
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
+            <Grid Height="14" Background="Transparent"><Border x:Name="l" Height="4" CornerRadius="2" Margin="5,0,5,0" VerticalAlignment="Center" Background="{DynamicResource FadeLine}"/></Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="l" Property="Height" Value="6"/><Setter TargetName="l" Property="CornerRadius" Value="3"/></Trigger>
+                <Trigger Property="IsDragging" Value="True"><Setter TargetName="l" Property="Height" Value="6"/><Setter TargetName="l" Property="CornerRadius" Value="3"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="FadePart" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton">
+            <Grid Background="Transparent"><Border Background="{TemplateBinding Background}" Opacity="0.3" Margin="0,-7,0,0"/></Grid>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="VFader" TargetType="Slider">
+        <Setter Property="Orientation" Value="Vertical"/>
+        <Setter Property="Minimum" Value="0"/><Setter Property="Maximum" Value="100"/>
+        <Setter Property="SmallChange" Value="1"/><Setter Property="LargeChange" Value="10"/>
+        <Setter Property="IsMoveToPointEnabled" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Track x:Name="PART_Track" Orientation="Vertical">
+                        <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource FadePart}" Command="Slider.DecreaseLarge" Background="{TemplateBinding Foreground}"/></Track.DecreaseRepeatButton>
+                        <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource FadePart}" Command="Slider.IncreaseLarge" Background="Transparent"/></Track.IncreaseRepeatButton>
+                        <Track.Thumb><Thumb Style="{StaticResource FadeThumb}"/></Track.Thumb>
+                    </Track>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- v3.36 the icon bar on the left: Content is the icon's name-label (Icons.ForLabel), the name is in the tooltip and for screen readers -->
+    <Style x:Key="Rail" TargetType="ButtonBase">
+        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Width" Value="46"/><Setter Property="Height" Value="46"/>
+        <Setter Property="Margin" Value="0,0,0,6"/>
+        <Setter Property="ToolTipService.Placement" Value="Right"/>
+        <Setter Property="ToolTipService.InitialShowDelay" Value="150"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ButtonBase">
+                    <Grid>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="14"/>
+                        <Border x:Name="hl" Background="{DynamicResource Hover}" Opacity="0" CornerRadius="14"/>
+                        <Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconConv}}" Fill="{TemplateBinding Foreground}" Stretch="Uniform" Width="17" Height="17"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.07"/><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.07"/><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+                        <Trigger Property="ToggleButton.IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource PanelHi}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -209,8 +271,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ButtonBase">
                     <Grid>
-                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8"/>
-                        <Border x:Name="hl" Background="{DynamicResource Hover}" Opacity="0" CornerRadius="8"/>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="12"/>
+                        <Border x:Name="hl" Background="{DynamicResource Hover}" Opacity="0" CornerRadius="12"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
                             <Path x:Name="ic" Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconConv}}"
                                   Visibility="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconVis}}"
@@ -244,8 +306,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ButtonBase">
                     <Grid>
-                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8"/>
-                        <Border x:Name="hl" Background="{DynamicResource Hover}" Opacity="0" CornerRadius="8"/>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="12"/>
+                        <Border x:Name="hl" Background="{DynamicResource Hover}" Opacity="0" CornerRadius="12"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
                             <Path x:Name="ic" Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconConv}}"
                                   Visibility="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource IconVis}}"
@@ -368,7 +430,7 @@
                                       IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
-                                    <Border x:Name="b" Background="{DynamicResource BtnBg}" CornerRadius="8" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                                    <Border x:Name="b" Background="{DynamicResource BtnBg}" CornerRadius="12" BorderBrush="{DynamicResource Line}" BorderThickness="1">
                                         <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,9,0" Data="M0,0 L4,4 L8,0" Stroke="{DynamicResource Muted}" StrokeThickness="1.5"/>
                                     </Border>
                                     <ControlTemplate.Triggers>
@@ -384,7 +446,7 @@
                             </ContentPresenter.Resources>
                         </ContentPresenter>
                         <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
-                            <Border Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8"
+                            <Border Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="12"
                                     MinWidth="{TemplateBinding ActualWidth}" MaxWidth="420" MaxHeight="320">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
                             </Border>
@@ -422,7 +484,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">
-                    <Border Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="4">
+                    <Border Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="12" Padding="4">
                         <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
                     </Border>
                 </ControlTemplate>
@@ -457,7 +519,7 @@
                         </Border>
                         <Popup x:Name="PART_Popup" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" Placement="Right" HorizontalOffset="2" VerticalOffset="-5"
                                AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
-                            <Border Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="4">
+                            <Border Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="12" Padding="4">
                                 <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
                             </Border>
                         </Popup>
@@ -471,5 +533,15 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <!-- v3.36 every text box: rounded, the accent line while you type -->
+    <Style TargetType="TextBox">
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+            <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Focusable="False"/>
+            </Border>
+            <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
     </Style>
 </ResourceDictionary>
